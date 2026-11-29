@@ -10,6 +10,14 @@
 
 namespace dara::backend {
 
+constexpr size_t bind_arity(size_t raw_arity) noexcept {
+	if (raw_arity == VARIADIC_ARITY) {
+		return VARIADIC_ARITY;
+	}
+	return (raw_arity > 0) ? (raw_arity - 1) : 0;
+}
+
+
 using namespace dara::ast;
 
 // get in Instance.cpp //
@@ -37,10 +45,9 @@ Result<Value> Instance::get(Interpreter& interpreter, const std::string& name) {
 			if (auto function =
 			        std::dynamic_pointer_cast<dara::backend::Function>(
 			            *callable_ptr)) {
-
-					if (function->get_is_bound()) {
-						return it->second;
-					}
+				if (function->get_is_bound()) {
+					return it->second;
+				}
 
 				auto bound_method =
 				    function->bind(interpreter, shared_from_this());
@@ -63,10 +70,17 @@ Result<Value> Instance::get(Interpreter& interpreter, const std::string& name) {
 				return callable->call(interpreter, args_with_this);
 			};
 			size_t raw_arity = callable->arity();
+            /*
 			size_t new_arity =
 			    (raw_arity > 0 && raw_arity != static_cast<size_t>(-1))
 			        ? raw_arity - 1
 			        : 0;
+            */
+            size_t new_arity = bind_arity(callable->arity());
+            /*
+			auto bound_method = std::make_shared<dara::backend::LambdaCallable>(
+			    new_arity, std::move(bound_closure));
+            */
 			auto bound_method = std::make_shared<dara::backend::LambdaCallable>(
 			    new_arity, std::move(bound_closure));
 			// return Value{.data = bound_method};
@@ -99,7 +113,7 @@ Result<Value> Instance::get(Interpreter& interpreter, const std::string& name) {
 				        std::dynamic_pointer_cast<dara::backend::Function>(
 				            *callable_ptr)) {
 					// __get__check_bound_fn__
-					//if (function->get_is_bound()) {
+					// if (function->get_is_bound()) {
 					//	return it->second;
 					//}
 					auto bound_method =

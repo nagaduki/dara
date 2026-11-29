@@ -1,4 +1,4 @@
-// value.cpp
+/* value.cpp */
 // #pragma once
 #include <memory>
 #include <memory_resource>
@@ -8,6 +8,8 @@
 
 #include "callable.hpp"
 // #include "lexer.hpp"
+#include "class.hpp"
+#include "instance.hpp"
 #include "tuple.hpp"
 #include "value.hpp"
 
@@ -69,34 +71,34 @@ std::string to_string(const Value& val) {
 	           return s;
 	       },
 	        */
-            /*
+	        /*
 	        [](const std::shared_ptr<dara::backend::Tuple>& tup)
 	            -> std::string {
-		        if (!tup) {
-			        return "()";
-		        }
-		        std::string res = "(";
-		        for (size_t i = 0; i < tup->size(); ++i) {
-			        if (i > 0) {
-				        res += ",";
-				        res += to_string((*tup)[i]);
-			        }
-		        }
-		        res += ")";
-		        return res;
+	            if (!tup) {
+	                return "()";
+	            }
+	            std::string res = "(";
+	            for (size_t i = 0; i < tup->size(); ++i) {
+	                if (i > 0) {
+	                    res += ",";
+	                    res += to_string((*tup)[i]);
+	                }
+	            }
+	            res += ")";
+	            return res;
 	        },
 	        [](const Array& arr) -> std::string {
-		        std::string res = "[";
-		        for (size_t i = 0; i < arr.size(); ++i) {
-			        res += dara::backend::to_string(arr[i]);  //(*)
-			        if (i != arr.size() - 1) {
-				        res += ", ";
-			        }
-		        }
-		        res += "]";
-		        return res;
+	            std::string res = "[";
+	            for (size_t i = 0; i < arr.size(); ++i) {
+	                res += dara::backend::to_string(arr[i]);  //(*)
+	                if (i != arr.size() - 1) {
+	                    res += ", ";
+	                }
+	            }
+	            res += "]";
+	            return res;
 	        },
-            */
+	        */
 	        [](const std::shared_ptr<dara::backend::Array>& arr)
 	            -> std::string {
 		        std::string res = "[";
@@ -121,10 +123,15 @@ std::string to_string(const Value& val) {
 			        return "()";
 		        }
 		        std::string res = "(";
-		        for (size_t i = 0; i < tpl->size(); ++i) {
+		        const size_t count = tpl->size();
+		        for (size_t i = 0; i < count; ++i) {
 			        if (i > 0) {
-				        res += ",";
+				        res += ", ";
 			        }
+			        res += to_string((*tpl)[i]);
+		        }
+		        if (count == 1) {
+			        res += ", ";
 		        }
 		        res += ")";
 		        return res;
@@ -172,8 +179,22 @@ std::string to_string(const Value& val) {
 	        [](const dara::backend::Range& r) {
 		        return std::to_string(r.start) + ".." + std::to_string(r.end);
 	        },
+	        [](const std::shared_ptr<dara::backend::Class>& cls)
+	            -> std::string {
+		        return cls ? cls->to_string() : "<null class>";
+	        },
+	        [](const std::shared_ptr<dara::backend::Instance>& inst)
+	            -> std::string {
+		        if (!inst) {
+			        return "<null instance>";
+		        }
+		        auto cls = inst->get_class();
+		        return "<instance of " + (cls ? cls->name : "anonymous") + ">";
+	        },
 
-	        [](const auto&) { return std::string("unknown"); }},
+	        [](const auto&) { return std::string("unknown"); }}
+	    // namespace dara::backend
+	    ,
 	    val.data);
 }
 
@@ -270,9 +291,10 @@ bool Value::operator==(const Value& other) const {
 		    using LType = std::decay_t<decltype(lhs)>;
 		    using RType = std::decay_t<decltype(rhs)>;
 		    if constexpr (std::is_same_v<LType, RType>) {
-			    if constexpr (requires { *lhs == rhs; }) {
+			    if constexpr (requires { *lhs == *rhs; }) {
 				    if (!lhs || !rhs) {
-					    return *lhs == *rhs;
+					    // return *lhs == *rhs;
+					    return lhs == rhs;
 				    }
 				    return *lhs == *rhs;
 			    } else {

@@ -28,6 +28,7 @@
 #include "map.hpp"
 #include "parser.hpp"
 #include "string.hpp"
+#include "tuple.hpp"
 
 #define PRINT_LINE() \
 	std::cout << "Line: " << __LINE__ << " (in " << __FILE__ << ")" << std::endl
@@ -59,8 +60,8 @@ bool Interpreter::is_truthy(const Value& val) {
 	return true;
 }
 
-//template <typename T>
-//concept Numeric = std::is_same_v<T, int> || std::is_same_v<T, double>;
+// template <typename T>
+// concept Numeric = std::is_same_v<T, int> || std::is_same_v<T, double>;
 
 Result<Value> Interpreter::load_module(const std::string& path) {
 	if (this->module_cache.contains(path)) {
@@ -144,10 +145,11 @@ Result<Value> Interpreter::load_module(const std::string& path) {
 	return Value{.data = module_instance};  //(B)
 }
 
+// 1113
 // helper function
 Value Interpreter::ensure_value_semantics(const Value& original_val) {
+    /*
 	Value new_val = original_val;
-
 	if (auto* arr_ptr =
 	        std::get_if<std::shared_ptr<Array>>(&original_val.data)) {
 		new_val.data = std::allocate_shared<Array>(this->alloc, **arr_ptr);
@@ -158,9 +160,14 @@ Value Interpreter::ensure_value_semantics(const Value& original_val) {
 	               std::get_if<std::shared_ptr<Instance>>(&original_val.data)) {
 		// do nothing
 	}
+    else if (auto* tpl_ptr =
+	               std::get_if<std::shared_ptr<Tuple>>(&original_val.data)) {
+		new_val.data = std::allocate_shared<Tuple>(this->alloc, **tpl_ptr);
+	}
 	return new_val;
+    */
+    return original_val.clone(this->alloc);
 }
-
 
 /* Interpreter::visit_program */
 Result<void> Interpreter::visit_program(const Program* program) {
@@ -1390,8 +1397,6 @@ static bool check_inheritance(std::shared_ptr<dara::backend::Class> current,
 }
 
 #endif
-
-
 
 #if 0
 /* eval_infix */
@@ -2659,7 +2664,6 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 	    expr->value);
 }
 #endif
-
 
 }  // namespace dara::backend
 

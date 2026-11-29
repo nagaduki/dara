@@ -4,14 +4,19 @@
 
 #include <algorithm>
 #include <chrono>
+#include <compare>
 #include <expected>
 #include <format>
+#include <initializer_list>
 #include <memory>
 #include <memory_resource>
+#include <regex>
+#include <string>
 
 #include "callable.hpp"
 #include "error.hpp"
 #include "interpreter.hpp"
+#include "tuple.hpp"
 #include "value.hpp"
 
 #define PRINT_LINE() \
@@ -135,11 +140,23 @@ std::expected<Value, dara::error::InterpreterError> get_string_property(
 		                                                                 str);
 		return Value{.data = std::move(match_method)};
 	}
+	if (name.lexeme == "_match_all") {
+		std::shared_ptr<dara::backend::Callable> match_method =
+		    std::allocate_shared<dara::backend::_BuiltinStringMatchAll>(alloc,
+		                                                                str);
+		return Value{.data = std::move(match_method)};
+	}
 	if (name.lexeme == "match_all") {
 		std::shared_ptr<dara::backend::Callable> match_method =
 		    std::allocate_shared<dara::backend::BuiltinStringMatchAll>(alloc,
-		                                                                 str);
+		                                                               str);
 		return Value{.data = std::move(match_method)};
+	}
+	if (name.lexeme == "split_once") {
+		std::shared_ptr<dara::backend::Callable> so_method =
+		    std::allocate_shared<dara::backend::BuiltinStringSplitOnce>(alloc,
+		                                                                 str);
+		return Value{.data = std::move(so_method)};
 	}
 
 	return std::unexpected(dara::error::InterpreterError(
@@ -790,6 +807,7 @@ BuiltinStringToHalfwidth::call(Interpreter& interpreter,
 	}
 	return Value{.data = std::move(result)};
 }
+
 std::expected<Value, dara::error::InterpreterError>
 BuiltinStringToFullwidth::call(Interpreter& interpreter,
                                const std::vector<Value>& arguments) {
@@ -1031,8 +1049,9 @@ BuiltinStringSplitRegex::call(Interpreter& interpreter,
 	}
 }
 
-std::expected<Value, dara::error::InterpreterError> BuiltinStringMatchAll::call(
-    Interpreter& interpreter, const std::vector<Value>& arguments) {
+std::expected<Value, dara::error::InterpreterError>
+_BuiltinStringMatchAll::call(Interpreter& interpreter,
+                             const std::vector<Value>& arguments) {
 	if (arguments.size() != 1 && arguments.size() != 2) {
 		return std::unexpected(dara::error::InterpreterError(
 		    "Expected 1 or 2 arguments for match_all(), but got " +
@@ -1087,6 +1106,121 @@ std::expected<Value, dara::error::InterpreterError> BuiltinStringMatchAll::call(
 		return std::unexpected(dara::error::InterpreterError(
 		    std::string("regex error in matche_all(): ") + e.what()));
 	}
+}
+
+std::expected<Value, dara::error::InterpreterError> BuiltinStringMatchAll::call(
+    Interpreter& interpreter, const std::vector<Value>& arguments) {
+	if (arguments.size() != 1) {
+		return std::unexpected(dara::error::InterpreterError(
+		    "match_all() expects exactly 1 argument"));
+	}
+	const auto* pattern_ptr = std::get_if<String>(&arguments[0].data);
+	if (pattern_ptr == nullptr) {
+		return std::unexpected(dara::error::InterpreterError(
+		    "argument to match_all() must be a pattern string"));
+	}
+
+	// new from allocator
+	const auto alloc = interpreter.get_allocator();
+	auto result_array = std::allocate_shared<Array>(alloc);
+	if (pattern_ptr->empty()) {
+		return Value{.data = std::move(result_array)};
+	}
+
+	try {
+		std::string target_std_str(this->str.data(), this->str.size());
+		std::string pattern_std_str(pattern_ptr->data(), pattern_ptr->size());
+		std::regex re(pattern_std_str);
+
+		auto words_begin = std::sregex_iterator(target_std_str.begin(),
+		                                        target_std_str.end(), re);
+		auto words_end = std::sregex_iterator();
+
+		for (std::sregex_iterator it = words_begin; it != words_end; ++it) {
+			const std::smatch& match = *it;
+			std::string matched_std = match.str(0);
+			int start_pos = static_cast<int>(match.position(0));
+			int end_pos = start_pos + static_cast<int>(match.length(0));
+
+			std::pmr::vector<Value> tuple_elements(alloc);
+			tuple_elements.reserve(3);
+
+			// __allocation__//
+			String matched_pmr_str(matched_std.c_str(), alloc);
+			tuple_elements.push_back(Value{.data = std::move(matched_pmr_str)});
+			tuple_elements.push_back(Value{.data = start_pos});
+			tuple_elements.push_back(Value{.data = end_pos});
+
+			auto match_tuple =
+			    std::allocate_shared<Tuple>(alloc, std::move(tuple_elements));
+			result_array->push_back(Value{.data = std::move(match_tuple)});
+		}
+	} catch (const std::regex_error& e) {
+		return std::unexpected(dara::error::InterpreterError(
+		    std::string("invalid regex in match_all(): ") + e.what()));
+	}
+
+	return Value{.data = std::move(result_array)};
+}
+
+std::expected<Value, dara::error::InterpreterError>
+BuiltinStringSplitOnce::call(Interpreter& interpreter,
+                             const std::vector<Value>& arguments) {
+	if (arguments.size() != 1) {
+		return std::unexpected(dara::error::InterpreterError(
+		    "split_once() expects exactly 1 argument"));
+	}
+
+	const auto& arg_data = arguments[0].data;
+	std::string_view delim_view;
+	char char_buf[1];
+
+	if (const auto* char_ptr = std::get_if<char>(&arg_data)) {
+		char_buf[0] = *char_ptr;
+		delim_view = std::string_view(char_buf, 1);
+	} else if (const auto* str_ptr = std::get_if<String>(&arg_data)) {
+		delim_view = std::string_view(str_ptr->data(), str_ptr->size());
+	} else {
+		return std::unexpected(dara::error::InterpreterError(
+		    "arguments to split_once() must be a string or char"));
+	}
+
+	const auto alloc = interpreter.get_allocator();
+	std::string_view target_view(this->str.data(), this->str.size());
+
+	if (delim_view.empty()) {
+		std::pmr::vector<Value> empty_elements(alloc);
+		auto empty_tuple =
+		    std::allocate_shared<Tuple>(alloc, std::move(empty_elements));
+		return Value{.data = std::move(empty_tuple)};
+	}
+
+	size_t found_pos = target_view.find(delim_view);
+	if (found_pos == std::string_view::npos) {
+		std::pmr::vector<Value> empty_elements(alloc);
+		auto empty_tuple =
+		    std::allocate_shared<Tuple>(alloc, std::move(empty_elements));
+		return Value{.data = std::move(empty_tuple)};
+	}
+
+	std::string_view left_view = target_view.substr(0, found_pos);
+	std::string_view right_view =
+	    target_view.substr(found_pos + delim_view.size());
+	;
+
+	std::pmr::vector<Value> tuple_elements(alloc);
+	tuple_elements.reserve(2);
+
+	String left_pmr(left_view.data(), left_view.size(), alloc);
+	String right_pmr(right_view.data(), right_view.size(), alloc);
+
+	tuple_elements.push_back(Value{.data = std::move(left_pmr)});
+	tuple_elements.push_back(Value{.data = std::move(right_pmr)});
+
+	auto result_tuple =
+	    std::allocate_shared<Tuple>(alloc, std::move(tuple_elements));
+
+	return Value{.data = std::move(result_tuple)};
 }
 
 }  // namespace dara::backend

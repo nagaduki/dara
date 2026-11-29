@@ -123,6 +123,23 @@ class BuiltinRequire : public Callable {
 	                       std::shared_ptr<dara::backend::Class> target);
 };
 
+class BuiltinZip : public Callable {
+   public:
+	size_t arity() const override { return -1; }
+	std::string to_string() const override { return "<native fn zip>"; }
+	std::expected<Value, dara::error::InterpreterError> call(
+	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
+};
+
+class BuiltinBreakPoint : public Callable {
+   public:
+	size_t arity() const override { return 0; }
+	std::string to_string() const override { return "<native fn breakpoint>"; }
+	std::expected<Value, dara::error::InterpreterError> call(
+	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
+};
+
+
 // med
 /*
 class BuiltinCcr : public Callable {

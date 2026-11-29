@@ -65,15 +65,20 @@ class Environment {
 	*/
 	// std::unordered_map<std::string, dara::backend::Value> get_all_values()
 	// const {
-	std::pmr::unordered_map<std::string, dara::backend::Value> get_all_values()
-	    const {
+	const std::pmr::unordered_map<std::string, dara::backend::Value>&
+	get_all_values() const noexcept {
 		return this->variables;
 	}
 
-	void dump() const {
+	std::shared_ptr<Environment> get_enclosing() const noexcept {
+		return this->enclosing;
+	}
+
+	//void dump() const {
+	void dump(std::ostream& os = std::cout) const {
 		std::cout << "=== Environment Dump ===" << std::endl;
 		for (const auto& [name, val] : variables) {
-			std::cout << " " << name << " : ";
+			std::cout << " " << name << " : " << dara::backend::to_string(val);
 			std::cout << std::endl;
 		}
 		std::cout << "========================" << std::endl;

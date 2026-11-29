@@ -1,4 +1,4 @@
-/* interpreter.cpp */
+/* interpreter_expr.cpp */
 
 // #pragma once
 #include <cstdint>
@@ -28,6 +28,7 @@
 #include "map.hpp"
 #include "parser.hpp"
 #include "string.hpp"
+#include "tuple.hpp"
 
 #define PRINT_LINE() \
 	std::cout << "Line: " << __LINE__ << " (in " << __FILE__ << ")" << std::endl
@@ -122,12 +123,8 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 				        return std::unexpected(dara::error::InterpreterError{
 				            std::format("unsupported operator error. {}",
 				                        expr->to_string())});
-				        // expr->line, expr->col});
 		        }
 	        },
-	        // for string
-	        //[op, expr, this](const std::string& l,
-	        //                 const std::string& r) -> Result<Value> {
 	        [op, expr, this](const String& l,
 	                         const String& r) -> Result<Value> {
 		        switch (op) {
@@ -146,56 +143,6 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 				            "unsupported operator for strings"});
 		        }
 	        },
-	        // 1026
-	        /*
-	        [op, expr, this](const String& l,
-	                         const Numeric auto& r) -> Result<Value> {
-	            switch (op) {
-	                case InfixOperator::Add: {
-	                    // return Value{l + std::to_string(r)};
-	                    // return Value{l +
-	        dara::backend::to_string(Value{r})};
-	                    // std::string l_str =
-	                    // dara::backend::to_string(Value{l});
-	                    String res(l, this->alloc);
-	                    res += dara::backend::to_string(Value{r});
-	                    return Value{std::move(res)};
-	                }
-	                case InfixOperator::EqualEqual:
-	                case InfixOperator::StrictEqual:
-	                    return Value{false};
-	                case InfixOperator::NotEqual:
-	                    return Value{true};
-	                default:
-	                    return
-	        std::unexpected(dara::error::InterpreterError{ "unsupported
-	        operator for string and integer"});
-	            }
-	        },
-	        [op, expr, this](const Numeric auto& l,
-	                         // const std::string& r) -> Result<Value> {
-	                         const String& r) -> Result<Value> {
-	            switch (op) {
-	                case InfixOperator::Add: {
-	                    // return Value{std::to_string(l) + r};
-	                    // return
-	        Value{dara::backend::to_string(Value{l}) + r}; std::string
-	        l_str = dara::backend::to_string(Value{l}); String
-	        res(l_str, this->alloc); res += r; return
-	        Value{std::move(res)};
-	                }
-	                case InfixOperator::EqualEqual:
-	                case InfixOperator::StrictEqual:
-	                    return Value{false};
-	                case InfixOperator::NotEqual:
-	                    return Value{true};
-	                default:
-	                    return
-	        std::unexpected(dara::error::InterpreterError{ "unsupported
-	        operator for integer and string"});
-	            }
-	        },
-	        */
 	        [op](std::shared_ptr<dara::backend::Instance> l,
 	             std::shared_ptr<dara::backend::Instance> r) -> Result<Value> {
 		        // return Value{.data = true};
@@ -241,11 +188,6 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 		        switch (op) {
 			        case InfixOperator::Add: {
 				        std::string l_str = dara::backend::to_string(Value{l});
-				        // return Value{l + std::to_string(r)};
-				        // return Value{l +
-				        // dara::backend::to_string(Value{r})};
-				        // std::string l_str =
-				        // dara::backend::to_string(Value{l});
 				        String res(l_str, this->alloc);
 				        res += dara::backend::to_string(Value{r});
 				        return Value{std::move(res)};
@@ -267,10 +209,6 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 		        switch (op) {
 			        case InfixOperator::Add: {
 				        std::string r_str = dara::backend::to_string(Value{r});
-				        // return Value{std::to_string(l) + r};
-				        // return
-				        // Value{dara::backend::to_string(Value{l}) +
-				        // r};
 				        std::string l_str = dara::backend::to_string(Value{l});
 				        String res(l_str, this->alloc);
 				        res += r_str;
@@ -287,36 +225,6 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 				            "string"});
 		        }
 	        },
-
-	        /*
-	        [op, this](const char l, const auto& r) -> Result<Value> {
-	            if (op == InfixOperator::Add) {
-	                std::string r_str =
-	        dara::backend::to_string(Value{r});
-	                // String str_l = std::basic_string(l, this->alloc);
-	                String res(r_str, this->alloc);
-	                res += l;
-	                return Value{std::move(res)};
-	            }
-	            return std::unexpected(dara::error::InterpreterError{
-	                "unsupported oprator",
-	            });
-	        },
-	        [op, this](const auto& l, const char r) -> Result<Value> {
-	            if (op == InfixOperator::Add) {
-	                std::string l_str =
-	        dara::backend::to_string(Value{l});
-	                // String str_l = std::basic_string(l, this->alloc);
-	                String res(l_str, this->alloc);
-	                res += r;
-	                return Value{std::move(res)};
-	            }
-	            return std::unexpected(dara::error::InterpreterError{
-	                "unsupported oprator",
-	            });
-	        },
-	        */
-
 	        [op, this](const String& l, const auto& r) -> Result<Value> {
 		        if (op == InfixOperator::Add) {
 			        std::string r_str = dara::backend::to_string(Value{r});
@@ -342,33 +250,38 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 	        },
 	        //[op, expr](const auto&, const auto& r_val) ->
 	        // Result<Value> {
+	        /*
 	        [op, expr](const auto&, const auto&) -> Result<Value> {
-		        //
+	            //
+	            if (op == InfixOperator::Is) {
+	                return Value{.data = false};
+	            }
+	            if (op == InfixOperator::EqualEqual ||
+	                op == InfixOperator::StrictEqual) {
+	                return Value{.data = false};
+	            }
+	            if (op == InfixOperator::NotEqual) {
+	                return Value{.data = true};
+	            }
+	            return std::unexpected(dara::error::InterpreterError{
+	                "type mismatch in binary operation"});
+	        }
+	        */
+	        [op, expr, &lhs_val, &rhs_val](const auto&,
+	                                       const auto&) -> Result<Value> {
 		        if (op == InfixOperator::Is) {
-			        /*
-			        using ClassPtr =
-			        std::shared_ptr<dara::backend::Class>; if constexpr
-			        (!std::is_same_v<std::decay_t<decltype(r_val)>,
-			                                      ClassPtr>) {
-			            return
-			        std::unexpected(dara::error::InterpreterError{
-			        "right operand of 'is' must be a class", expr->line,
-			                expr->col});
-			        }
-			        return Value{.data = false};
-			        */
 			        return Value{.data = false};
 		        }
+
 		        if (op == InfixOperator::EqualEqual ||
 		            op == InfixOperator::StrictEqual) {
-			        return Value{.data = false};
+			        bool is_equal = (lhs_val == rhs_val);
+			        return Value{.data = is_equal};
 		        }
 		        if (op == InfixOperator::NotEqual) {
-			        return Value{.data = true};
+			        bool is_not_equal = !(lhs_val == rhs_val);
+			        return Value{.data = is_not_equal};
 		        }
-		        // return std::unexpected(dara::error::InterpreterError{
-		        //     "type mismatch in binary operation", expr->line,
-		        //     expr->col});
 		        return std::unexpected(dara::error::InterpreterError{
 		            "type mismatch in binary operation"});
 	        }},
@@ -404,39 +317,9 @@ Result<Value> Interpreter::eval_prefix(PrefixOperator op, const Value& rhs_val,
 		               // prefix operation", expr->line, expr->col});
 	               }},
 	    rhs_val.data);
-
-	/*
-	return std::visit(
-	    overloaded{
-	        [op, expr](int r) -> Result<Value> {
-	            switch (op) {
-	                case PrefixOperator::Neg:
-	                    return Value{-r};
-	                case PrefixOperator::Pos:
-	                    return Value{+r};
-	                default:
-	                    return
-	std::unexpected(dara::error::InterpreterError{
-	                        "[ pre] unsupported operator error."});
-	                    //"[ pre] unsupported operator error.",
-	                    // expr->line, expr->col});
-	            }
-	        },
-	        [expr](const auto&) -> Result<Value> {
-	            return std::unexpected(
-	                dara::error::InterpreterError{"type mismatch in
-	prefix operation"});
-	            // dara::error::InterpreterError{"type mismatch in
-	prefix
-	            // operation", expr->line, expr->col});
-	        }
-
-	    },
-	    rhs_val.data);
-	*/
 }
 
-/* eval_postfix */
+// __eval_postfix__
 Result<Value> Interpreter::eval_postfix(PostfixOperator op,
                                         const Value& lhs_val,
                                         const Expr* expr) {
@@ -515,11 +398,6 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 	        [](const BoolExpr& e) -> Result<Value> { return Value{e.value}; },
 	        [](const DoubleExpr& e) -> Result<Value> { return Value{e.value}; },
 	        [](const IntExpr& e) -> Result<Value> { return Value{e.value}; },
-	        /*
-	        [this](const ThisExpr& e) -> Result<Value> {
-	            return this->env->get("this").value();
-	        },
-	        */
 	        [this, expr](const ThisExpr& e) -> Result<Value> {
 		        auto this_opt = this->env->get("this");
 		        if (!this_opt.has_value()) {
@@ -544,19 +422,6 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 
 		        return Value{function};
 	        },
-	        /*
-	        [this](const ArrayExpr &e) -> Result<Value> {
-	            std::vector<Value> evaluated_elements;
-	            for (const auto& elem : e.elements) {
-	                auto evaluated_val = this->visit_expr(elem.get());
-	                if (!evaluated_val) {
-	                    return std::unexpected(evaluated_val.error());
-	                }
-	                evaluated_elements.push_back(evaluated_val.value());
-	            }
-	            return Value{evaluated_elements};
-	        },
-	        */
 	        // PMR
 	        [this, expr](const ArrayExpr& e) -> Result<Value> {
 		        Array evaluated_elements(this->alloc);
@@ -573,26 +438,6 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 		            this->alloc, std::move(evaluated_elements));
 
 		        return Value{std::move(array_ptr)};
-		        /*
-		        std::shared_ptr<Array> evaluated_elements2(this->alloc);
-		        for (const auto& elem : e.elements) {
-		            auto evaluated_elements = evaluated_elements2.get();
-
-		            auto evaluated_val = this->visit_expr(elem.get());
-		            if (!evaluated_val) {
-		                return std::unexpected(evaluated_val.error());
-		            }
-
-		            evaluated_elements.push_back(evaluated_val.value());
-		        }
-
-		        return Value{std::move(evaluated_elements2)};  //(A)
-		                                                      // return
-		        //
-		        Value{std::make_shared<std::move(evaluated_elements)>};
-		        // return Value{std::make_shared<evaluated_elements>};
-		        // 1007
-		        */
 	        },
 	        [this, expr](const TupleExpr& tpl_expr) -> Result<Value> {
 		        std::pmr::vector<Value> elements(this->alloc);
@@ -608,17 +453,12 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 			        elements.push_back(std::move(cloned_val));
 		        }
 
-		        auto tpl_ptr = std::
-allocate_shared
-<dara::backend::Tuple>(
+		        auto tpl_ptr = std::allocate_shared<dara::backend::Tuple>(
 		            this->alloc, std::move(elements));
 
 		        return Value{.data = std::move(tpl_ptr)};
 	        },
 	        [this, expr](const MapExpr& e) -> Result<Value> {
-		        // auto map_obj = std::allocate_shared<Map>(this->alloc,
-		        // this->alloc);
-
 		        auto map_obj = std::allocate_shared<Map>(this->alloc);
 
 		        for (const auto& pair : e.elements) {
@@ -632,7 +472,7 @@ allocate_shared
 
 		        return Value{.data = map_obj};
 	        },
-	        // visit_expr
+	        // __visit_expr__IndexExpr__
 	        [this, expr](const IndexExpr& e) -> Result<Value> {
 		        auto target_res = this->visit_expr(e.target.get());
 		        if (!target_res) {
@@ -685,79 +525,38 @@ allocate_shared
 				            "' not found"));
 			        }
 		        }
+		        // __visit_expr__IndexExpr__tpl__
+		        if (auto* tpl_ptr =
+		                std::get_if<std::shared_ptr<dara::backend::Tuple>>(
+		                    &target_val.data)) {
+			        auto idx_res = this->visit_expr(e.index.get());
+			        if (!idx_res) {
+				        return std::unexpected(idx_res.error());
+			        }
+			        Value idx_val = idx_res.value();
+			        auto* raw_idx = std::get_if<int>(&idx_val.data);
+			        if (raw_idx == nullptr) {
+				        return std::unexpected(dara::error::InterpreterError(
+				            "tuple index must be an interger", e.index->span));
+			        }
+
+			        int index = *raw_idx;
+			        int size = static_cast<int>((*tpl_ptr)->size());
+
+			        if (index < 0) {
+				        index += size;
+			        }
+			        if (index < 0 || index >= size) {
+				        return std::unexpected(dara::error::InterpreterError(
+				            "tuple index out of bounds", e.index->span));
+			        }
+			        return (**tpl_ptr)[static_cast<size_t>(index)];
+		        }
 
 		        return std::unexpected(dara::error::InterpreterError(
-		            "only arrays and maps can be indexed", expr->span));
+		            "only arrays, maps and tuple can be indexed", expr->span));
 	        },
-	        /*
-	        [this, expr](const IndexExpr& e) -> Result<Value> {
-	            // auto array_res = this->visit_expr(e.array.get());
-	            //  target check
-	            auto target_res = this->visit_expr(e.target.get());
-	            if (!target_res) {
-	                return std::unexpected(target_res.error());
-	            }
-
-	            // index check
-	            auto index_res = this->visit_expr(e.index.get());
-	            if (!index_res) {
-	                return std::unexpected(index_res.error());
-	            }
-
-	            const Value& target_val = target_res.value();
-	            const Value& index_val = index_res.value();
-
-	            // if array
-	            const auto* arr_ptr =
-	                //
-	        std::get_if<std::vector<Value>>(&array_res.value().data);
-	                std::get_if<std::shared_ptr<Array>>(
-	                    &target_res.value().data);
-	            if (!arr_ptr) {
-	                return
-	        std::unexpected(dara::error::InterpreterError{ "Only arrays
-	        can be indexed", expr->span});
-	            }
-
-	            // if map
-	            const auto* map_ptr =
-	                //
-	        std::get_if<std::vector<Value>>(&array_res.value().data);
-	                std::get_if<std::shared_ptr<Map>>(&target_res.value().data);
-	            if (!map_ptr) {
-	                return
-	        std::unexpected(dara::error::InterpreterError{ "Only maps
-	        can be indexed", expr->span});
-	            }
-
-	            if (*arr_ptr != nullptr) {
-	                Array* raw_array = (*arr_ptr).get();
-	                const auto* index_ptr =
-	                    std::get_if<int>(&index_res.value().data);
-	                if (!index_ptr) {
-	                    return
-	        std::unexpected(dara::error::InterpreterError{ "Array index
-	        must be integer"});
-	                }
-	                int index = *index_ptr;
-	                int arr_size = static_cast<int>(raw_array->size());
-
-	                if (index < 0 || index >= arr_size) {
-	                    return
-	        std::unexpected(dara::error::InterpreterError{ "Array index
-	        out of bounds: " + std::to_string(index) + " (size is " +
-	                            std::to_string(arr_size) + ")",
-	                        expr->span});
-	                }
-	                // return (*arr_ptr)[index];
-	                return (*raw_array)[index];
-	            } else {
-	                return std::unexpected(
-	                    dara::error::InterpreterError{"Array is Nil."});
-	            }
-	        },
-	        */
-	        //[this, expr](const IdentifierExpr& e) -> Result<Value> {
+	        //__visit_expr__VarExpr__
 	        [this, expr](const VarExpr& e) -> Result<Value> {
 		        // auto val_opt = this->env.get(e.name);
 		        auto val_opt = this->env.get()->get(e.name.lexeme);
@@ -766,25 +565,15 @@ allocate_shared
 			        return std::unexpected(dara::error::InterpreterError{
 			            .message = "undefined variable '" + e.name.lexeme + "'",
 			            .span = e.name.span,
-			            //.span = expr->span,
-			            //.actual = std::nullopt
 			        });
-
-			        // expr->line, expr->col});
 		        }
-		        // return val_opt.value();
 		        return Value{val_opt.value()};
 	        },
+	        //__vist_expr__CallExpr__
 	        [this, expr](const CallExpr& e) -> Result<Value> {
-		        // auto val_opt = this->env.get(e.name);
-		        // auto val_opt = this->env->get(*e.callee);
-
-		        /* (****) */
 		        auto val_opt = this->visit_expr(e.callee.get());
 
 		        if (!val_opt) {
-			        // auto val_err = val_opt.error();
-			        // val_err.span = expr->span;
 			        return std::unexpected(val_opt.error());
 		        }
 		        Value callee = val_opt.value();
@@ -796,53 +585,50 @@ allocate_shared
 			        if (!arg_res) return std::unexpected(arg_res.error());
 			        arguments.push_back(arg_res.value());  //(A)
 		        }
-
 		        return std::visit(
 		            overloaded{
-		                /*
-		                [&, expr](
-		                    std::shared_ptr<dara::backend::Callable>
-		                callable)
-		                    -> Result<Value> {
-		                    if (arguments.size() != callable->arity()) {
-		                        return std::unexpected(
-		                            dara::error::InterpreterError{
-		                                "Expected " +
-		                                    std::to_string(callable->arity())
-		                + " argument but got " +
-		                                    std::to_string(arguments.size())
-		                +
-		                                    ".",
-		                                expr->span});
-		                    }
-		                    return callable->call(*this, arguments);
-		                },
-		                */
+		                //__visit__CallExpr__Callable__
 		                [&, expr](
 		                    std::shared_ptr<dara::backend::Callable> callable)
 		                    -> Result<Value> {
 			                // if (callable->arity() != -1) {
 			                if (arguments.size() != callable->arity() &&
-			                    callable->arity() != -1) {
+			                    // callable->arity() != -1) {
+			                    callable->arity() != VARIADIC_ARITY) {
 				                return std::unexpected(
 				                    dara::error::InterpreterError{
-				                        "Expected_ " +
+				                        "Expected " +
 				                            std::to_string(callable->arity()) +
 				                            " argument but got " +
 				                            std::to_string(arguments.size()) +
-				                            ".",
+				                            " in __visit__CallExpr__Callable__",
 				                        expr->span});
 			                }
+			                // SpanGuard
+			                struct SpanGuard {
+				                Interpreter* interpreter;
+				                std::optional<dara::core::Span> prev;
+				                SpanGuard(Interpreter* i, dara::core::Span s)
+				                    : interpreter(i),
+
+				                      prev(i->get_last_call_span()) {
+					                interpreter->set_last_call_span(s);
+				                }
+				                ~SpanGuard() {
+					                if (prev.has_value()) {
+						                interpreter->set_last_call_span(*prev);
+					                }
+				                }
+			                };
+                            this->set_last_call_span(expr->span);
 			                auto call_res = callable->call(*this, arguments);
 			                if (!call_res) {
-				                // auto call_res_err = call_res.error();
-				                // call_res_err.span = expr->span;
 				                return std::unexpected(
 				                    call_res.error().enrich_span(expr->span));
 			                }
 			                return call_res;
 		                },
-		                /* A */
+		                //__visit__CallExpr__Class__
 		                [&, expr](std::shared_ptr<dara::backend::Class> cls)
 		                    -> Result<Value> {
 			                // 1029
@@ -860,60 +646,10 @@ allocate_shared
 
 			                auto call_res = cls->call(*this, arguments);
 			                if (!call_res) {
-				                // auto call_res_err = call_res.error();
-				                // call_res_err.span = expr->span;
-				                // return std::unexpected(call_res_err);
 				                return std::unexpected(
 				                    call_res.error().enrich_span(expr->span));
 			                }
 			                return call_res;
-			                // return cls->call(*this, arguments);
-
-			                /*
-			                std::shared_ptr<dara::backend::Instance>
-			                instance = cls->instantiate();
-
-			                if (cls->methods.contains("new")) {
-			                    auto init_res = instance->get("new");
-			                    if (!init_res) {
-			                        return
-			                std::unexpected(init_res.error());
-			                    }
-			                    if (auto* callable_ptr =
-			                            std::get_if<std::shared_ptr<
-			                                dara::backend::Callable>>(
-			                                &init_res.value().data)) {
-			                        auto constructor = *callable_ptr;
-
-			                        if (arguments.size() !=
-			                            constructor->arity()) {
-			                            return
-			                std::unexpected(dara::error::InterpreterError{
-			                "Expected " + std::to_string(
-			                constructor->arity())
-			                + " argument but got " +
-			                                std::to_string(arguments.size())
-			                +
-			                                "."});
-			                        }
-
-			                        auto call_res =
-			                            constructor->call(*this,
-			                arguments); if (!call_res) { return
-			                std::unexpected( call_res.error());
-			                        }
-			                    }
-			                } else {
-			                    if (!arguments.empty()) {
-			                        return
-			                std::unexpected(dara::error::InterpreterError(
-			                            "Expected 0 arguments but got "
-			                + std::to_string(arguments.size())));
-			                    }
-			                }
-
-			                return Value{instance};
-			                */
 		                },
 		                [&](auto&&) -> Result<Value> {
 			                return std::unexpected(
@@ -924,6 +660,7 @@ allocate_shared
 		                }},
 		            callee.data);
 	        },
+	        // __visit_expr__GetExpr__
 	        [this, expr](const GetExpr& e) -> Result<Value> {
 		        // object.methodのうちまず"object"の方を評価する
 		        auto obj_res = this->visit_expr(e.object.get());
@@ -940,15 +677,11 @@ allocate_shared
 		            overloaded{
 		                // 1.
 		                // インスタンスに対するプロパティ/メソッドアクセス
+		                // __visit_expr__GetExpr__Instance__
 		                [&](std::shared_ptr<dara::backend::Instance> instance)
 		                    -> Result<Value> {
 			                auto inst_res = instance->get(*this, e.name.lexeme);
 			                if (!inst_res) {
-				                // auto inst_err = inst_res.error();
-				                // inst_err.span = expr->span;
-				                // return std::unexpected(inst_err);
-				                // return
-				                // std::unexpected(inst_res.error().enrich_span(expr->span));
 				                return std::unexpected(
 				                    inst_res.error().enrich_span(e.name.span));
 			                }
@@ -957,6 +690,7 @@ allocate_shared
 		                //  2.
 		                //  クラスに対するスタティックメソッドアクセス
 		                // (Person.new など)
+		                // __visit_expr__GetExpr__Class__
 		                [&](std::shared_ptr<dara::backend::Class> cls)
 		                    -> Result<Value> {
 			                auto cls_res = cls->get(*this, e.name.lexeme);
@@ -967,279 +701,26 @@ allocate_shared
 			                }
 			                return cls_res;
 		                },
-		                //[&](Array* array) -> Result<Value> {
-		                /*
-		                 [&](Array array) -> Result<Value> {
-		                     if (e.name.lexeme == "size") {
-		                         return Value{
-		                             .data =
-		                 static_cast<int>(array.size())};
-		                     }
-		                     return std::unexpected(
-		                         dara::error::InterpreterError(
-		                             "Array does not have proterty '" +
-		                                 e.name.lexeme + "'.",
-		                             e.name.span));
-		                 },
-		                 */
+		                // __visit_expr__GetExpr__Tuple__
+		                [&](std::shared_ptr<Tuple> tuple) -> Result<Value> {
+			                return dara::backend::get_tuple_property(
+			                    *this, tuple, e.name);
+		                },
+		                // __visit_expr__GetExpr__Array__
 		                [&](std::shared_ptr<Array> array) -> Result<Value> {
 			                return dara::backend::get_array_property(
 			                    *this, array, e.name);
-
-			                /*
-			                if (e.name.lexeme == "size") {
-			                    return Value{
-			                        .data =
-			                static_cast<int>(array->size())};
-			                }
-			                if (e.name.lexeme == "push") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        push_method = std::allocate_shared<
-			                            dara::backend::BuiltinArrayPush>(
-			                            this->alloc, array);
-			                    // return Value{.data =
-			                std::allocate_shared<
-			                    //           dara::backend::BuiltinNow>(
-			                    //           this->alloc, array)};
-			                    return Value{.data =
-			                std::move(push_method)};
-			                }
-			                if (e.name.lexeme == "pop") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        pop_method = std::allocate_shared<
-			                            dara::backend::BuiltinArrayPop>(
-			                            this->alloc, array);
-			                    return Value{.data =
-			                std::move(pop_method)};
-			                }
-			                if (e.name.lexeme == "index") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        index_method = std::allocate_shared<
-			                            dara::backend::BuiltinArrayIndex>(
-			                            this->alloc, array);
-			                    return Value{.data =
-			                std::move(index_method)};
-			                }
-			                if (e.name.lexeme == "clear") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        clear_method = std::allocate_shared<
-			                            dara::backend::BuiltinArrayClear>(
-			                            this->alloc, array);
-			                    return Value{.data =
-			                std::move(clear_method)};
-			                }
-
-			                if (e.name.lexeme == "insert") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        insert_method =
-			                std::allocate_shared<
-			                            dara::backend::BuiltinArrayInsert>(
-			                            this->alloc, array);
-			                    return Value{.data =
-			                std::move(insert_method)};
-			                }
-
-			                if (e.name.lexeme == "map") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        map_method = std::allocate_shared<
-			                            dara::backend::BuiltinArrayMap>(
-			                            this->alloc, array);
-			                    return Value{.data =
-			                std::move(map_method)};
-			                }
-
-			                if (e.name.lexeme == "filter") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        filter_method =
-			                std::allocate_shared<
-			                            dara::backend::BuiltinArrayFilter>(
-			                            this->alloc, array);
-			                    return Value{.data =
-			                std::move(filter_method)};
-			                }
-
-			                if (e.name.lexeme == "reduce") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        filter_method =
-			                std::allocate_shared<
-			                            dara::backend::BuiltinArrayReduce>(
-			                            this->alloc, array);
-			                    return Value{.data =
-			                std::move(filter_method)};
-			                }
-
-			                if (e.name.lexeme == "clone") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        clone_method = std::allocate_shared<
-			                            dara::backend::BuiltinArrayClone>(
-			                            this->alloc, array);
-			                    return Value{.data =
-			                std::move(clone_method)};
-			                }
-
-			                return std::unexpected(
-			                    dara::error::InterpreterError(
-			                        "Array does not have proterty '" +
-			                            e.name.lexeme + "'.",
-			                        e.name.span));
-			                */
 		                },
+		                // __visit_expr__GetExpr__Map__
 		                [&](std::shared_ptr<Map> map) -> Result<Value> {
 			                return dara::backend::get_map_property(*this, map,
 			                                                       e.name);
-
-			                /*
-			                if (e.name.lexeme == "clear") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        clear_method = std::allocate_shared<
-			                            dara::backend::BuiltinMapClear>(
-			                            this->alloc, map);
-			                    return Value{.data =
-			                std::move(clear_method)};
-			                }
-			                if (e.name.lexeme == "has") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        has_method = std::allocate_shared<
-			                            dara::backend::BuiltinMapHas>(
-			                            this->alloc, map);
-			                    return Value{.data =
-			                std::move(has_method)};
-			                }
-			                if (e.name.lexeme == "keys") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        keys_method = std::allocate_shared<
-			                            dara::backend::BuiltinMapKeys>(
-			                            this->alloc, map);
-			                    return Value{.data =
-			                std::move(keys_method)};
-			                }
-			                if (e.name.lexeme == "values") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        values_method =
-			                std::allocate_shared<
-			                            dara::backend::BuiltinMapValues>(
-			                            this->alloc, map);
-			                    return Value{.data =
-			                std::move(values_method)};
-			                }
-			                if (e.name.lexeme == "get") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        get_method = std::allocate_shared<
-			                            dara::backend::BuiltinMapGet>(
-			                            this->alloc, map);
-			                    return Value{.data =
-			                std::move(get_method)};
-			                }
-			                if (e.name.lexeme == "clone") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        clone_method = std::allocate_shared<
-			                            dara::backend::BuiltinMapClone>(
-			                            this->alloc, map);
-			                    return Value{.data =
-			                std::move(clone_method)};
-			                }
-
-			                return std::unexpected(
-			                    dara::error::InterpreterError(
-			                        "Map does not have proterty '" +
-			                            e.name.lexeme + "'.",
-			                        e.name.span));
-			                */
 		                },
+		                // __visit_expr__GetExpr__String__
 		                [&](String str) -> Result<Value> {
-			                /*
-			                if (e.name.lexeme == "contains") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        contains_method =
-			                std::allocate_shared<
-			                            dara::backend::BuiltinStringContains>(
-			                            this->alloc, str);
-			                    return Value{.data =
-			                                     std::move(contains_method)};
-			                }
-			                */
-
-			                /*
-			                if (e.name.lexeme == "length") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        length_method =
-			                std::allocate_shared<
-			                            dara::backend::BuiltinStringLength>(
-			                            this->alloc, str);
-			                    return Value{.data =
-			                std::move(length_method)};
-			                }
-			                if (e.name.lexeme == "starts_with") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        startswith_method =
-			                std::allocate_shared<
-			                            dara::backend::BuiltinStringStartsWith>(
-			                            this->alloc, str);
-			                    return Value{.data =
-			                                     std::move(startswith_method)};
-			                }
-			                if (e.name.lexeme == "ends_with") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        endswith_method =
-			                std::allocate_shared<
-			                            dara::backend::BuiltinStringEndsWith>(
-			                            this->alloc, str);
-			                    return Value{.data =
-			                                     std::move(endswith_method)};
-			                }
-			                if (e.name.lexeme == "substring") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        substring_method =
-			                std::allocate_shared<
-			                            dara::backend::BuiltinStringSubstring>(
-			                            this->alloc, str);
-			                    return Value{.data =
-			                                     std::move(substring_method)};
-			                }
-			                if (e.name.lexeme == "split") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        split_method = std::allocate_shared<
-			                            dara::backend::BuiltinStringSplit>(
-			                            this->alloc, str);
-			                    return Value{.data =
-			                                     std::move(split_method)};
-			                }
-			                if (e.name.lexeme == "trim") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        split_method = std::allocate_shared<
-			                            dara::backend::BuiltinStringTrim>(
-			                            this->alloc, str);
-			                    return Value{.data =
-			                                     std::move(split_method)};
-			                }
-			                if (e.name.lexeme == "to_upper") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        upper_method = std::allocate_shared<
-			                            dara::backend::BuiltinStringToUpper>(
-			                            this->alloc, str);
-			                    return Value{.data =
-			                                     std::move(upper_method)};
-			                }
-			                if (e.name.lexeme == "to_lower") {
-			                    std::shared_ptr<dara::backend::Callable>
-			                        lower_method = std::allocate_shared<
-			                            dara::backend::BuiltinStringToLower>(
-			                            this->alloc, str);
-			                    return Value{.data =
-			                                     std::move(lower_method)};
-			                }
-
-			                return std::unexpected(
-			                    dara::error::InterpreterError(
-			                        "String does not have proterty '" +
-			                            e.name.lexeme + "'.",
-			                        e.name.span));
-			                */
-
 			                return dara::backend::get_string_property(
 			                    *this, str, e.name);
 		                },
-
 		                // 3. それ以外の型にはドットアクセス不可
 		                [&](auto&&) -> Result<Value> {
 			                return std::unexpected(
@@ -1249,17 +730,6 @@ allocate_shared
 			                        expr->span));
 		                }},
 		            obj.data);
-
-		        /*
-		        if (auto* instance =
-		                std::get_if<std::shared_ptr<dara::backend::Instance>>(
-		                    &obj.data)) {
-		            return (*instance)->get(e.name);  //(*)
-		        }
-		        return std::unexpected(
-		            dara::error::InterpreterError("only instances ave
-		        properties"));
-		        */
 	        },
 
 	        [this, expr](const InfixOpExpr& e) -> Result<Value> {
@@ -1305,28 +775,12 @@ allocate_shared
 	        },
 
 	        [expr](const auto&) -> Result<Value> {
-		        // PRINT_LINE();
-		        //  return
-		        //  std::unexpected(dara::error::InterpreterError{
-		        //      "unimplemented expression evaluation",
-		        //      expr->line, expr->col});
 		        return std::unexpected(dara::error::InterpreterError{
 		            .message = "unimplemented expression evaluation",
 		            .span = expr->span,
 		            //.actual = std::nullopt
 		        });
 	        },
-	        /*
-	        [expr](const auto&) -> Result<Value> {
-	            PRINT_LINE();
-	            return std::unexpected(
-	                dara::error::InterpreterError{"unimplemented
-	        expression evaluation", expr->line, expr->col});
-	            // dara::error::InterpreterError {"unimplemented
-	        expression
-	            // evaluation"});::
-	        },
-	        */
 	    },
 	    expr->value);
 }

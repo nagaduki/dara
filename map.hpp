@@ -92,4 +92,17 @@ class BuiltinMapClear : public Callable {
 	// std::shared_ptr<dara::backend::Class> target);
 };
 
+class BuiltinMapEntries : public Callable {
+   public:
+	BuiltinMapEntries(std::shared_ptr<Map> map) : map(std::move(map)) {}
+	size_t arity() const override { return 0; }
+	std::expected<Value, dara::error::InterpreterError> call(
+	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
+	std::string to_string() const override { return "<native fn map_entries>"; }
+
+   private:
+	std::shared_ptr<Map> map;
+};
+
+
 }

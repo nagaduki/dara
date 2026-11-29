@@ -7,9 +7,12 @@
 // #include "builtin.hpp"
 #include "map.hpp"
 
+#include <memory>
+
 #include "callable.hpp"
 #include "error.hpp"
 #include "interpreter.hpp"
+#include "tuple.hpp"
 #include "value.hpp"
 
 #define PRINT_LINE() \
@@ -31,45 +34,43 @@ using namespace dara::ast;
 std::expected<Value, dara::error::InterpreterError> get_map_property(
     Interpreter& interpreter, const std::shared_ptr<Map> map,
     const dara::ast::Identifier& name) {
-
-    //const auto& alloc = interpreter.get_allocator();
+	// const auto& alloc = interpreter.get_allocator();
 	const auto& alloc = interpreter.get_allocator();
 
 	if (name.lexeme == "clear") {
 		std::shared_ptr<dara::backend::Callable> clear_method =
-		    std::allocate_shared<dara::backend::BuiltinMapClear>(alloc,
-		                                                         map);
+		    std::allocate_shared<dara::backend::BuiltinMapClear>(alloc, map);
 		return Value{.data = std::move(clear_method)};
 	}
 	if (name.lexeme == "has") {
 		std::shared_ptr<dara::backend::Callable> has_method =
-		    std::allocate_shared<dara::backend::BuiltinMapHas>(alloc,
-		                                                       map);
+		    std::allocate_shared<dara::backend::BuiltinMapHas>(alloc, map);
 		return Value{.data = std::move(has_method)};
 	}
 	if (name.lexeme == "keys") {
 		std::shared_ptr<dara::backend::Callable> keys_method =
-		    std::allocate_shared<dara::backend::BuiltinMapKeys>(alloc,
-		                                                        map);
+		    std::allocate_shared<dara::backend::BuiltinMapKeys>(alloc, map);
 		return Value{.data = std::move(keys_method)};
 	}
 	if (name.lexeme == "values") {
 		std::shared_ptr<dara::backend::Callable> values_method =
-		    std::allocate_shared<dara::backend::BuiltinMapValues>(alloc,
-		                                                          map);
+		    std::allocate_shared<dara::backend::BuiltinMapValues>(alloc, map);
 		return Value{.data = std::move(values_method)};
 	}
 	if (name.lexeme == "get") {
 		std::shared_ptr<dara::backend::Callable> get_method =
-		    std::allocate_shared<dara::backend::BuiltinMapGet>(alloc,
-		                                                       map);
+		    std::allocate_shared<dara::backend::BuiltinMapGet>(alloc, map);
 		return Value{.data = std::move(get_method)};
 	}
 	if (name.lexeme == "clone") {
 		std::shared_ptr<dara::backend::Callable> clone_method =
-		    std::allocate_shared<dara::backend::BuiltinMapClone>(alloc,
-		                                                         map);
+		    std::allocate_shared<dara::backend::BuiltinMapClone>(alloc, map);
 		return Value{.data = std::move(clone_method)};
+	}
+	if (name.lexeme == "entries") {
+		std::shared_ptr<dara::backend::Callable> entries_method =
+		    std::allocate_shared<dara::backend::BuiltinMapEntries>(alloc, map);
+		return Value{.data = std::move(entries_method)};
 	}
 
 	return std::unexpected(dara::error::InterpreterError(
@@ -207,6 +208,32 @@ std::expected<Value, dara::error::InterpreterError> BuiltinMapClear::call(
 	this->map->clear();
 
 	return Value{.data = this->map};
+}
+
+std::expected<Value, dara::error::InterpreterError> BuiltinMapEntries::call(
+    Interpreter& interpreter, const std::vector<Value>& arguments) {
+	if (!arguments.empty()) {
+		return std::unexpected(
+		    dara::error::InterpreterError("entries() take no arguments"));
+	}
+
+	const auto alloc = interpreter.get_allocator();
+	auto result_array = std::allocate_shared<Array>(alloc);
+	result_array->reserve(this->map->size());
+
+	for (const auto& [key, val] : *(this->map)) {
+		std::pmr::vector<Value> pair_elements(alloc);
+		pair_elements.reserve(2);
+		String cloned_key(key.c_str(), alloc);
+		pair_elements.push_back(Value{.data = std::move(cloned_key)});
+		pair_elements.push_back(val.clone(alloc));
+
+		auto entry_tuple =
+		    std::allocate_shared<Tuple>(alloc, std::move(pair_elements));
+		result_array->push_back(Value{.data = std::move(entry_tuple)});
+	}
+
+	return Value{.data = std::move(result_array)};
 }
 
 }  // namespace dara::backend

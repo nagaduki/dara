@@ -1,5 +1,9 @@
 /* main.cpp */
+#include <filesystem>
+#include <format>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 #include "ast.hpp"
@@ -8,6 +12,7 @@
 #include "logger.hpp"
 #include "parser.hpp"
 #include "printer.hpp"
+#include "repl.hpp"
 #include "utils.hpp"
 
 #define PRINT_LINE() \
@@ -15,6 +20,20 @@
 
 using namespace dara::ast;
 using namespace dara::core;
+
+void attach_default_debugger(dara::backend::Interpreter& interpreter) {
+	interpreter.set_breakpoint_handler([](dara::backend::Interpreter& interp) {
+		dara::frontend::ReplOptions dbg_opts;
+		dbg_opts.prompt = "(dara-dbg) >> ";
+		dbg_opts.banner = std::format(
+		    "--- breakpoint hit at {} (type 'continue' or Ctrl-D to resume) ---\n",
+		    interp.format_breakpoint_location());
+		dbg_opts.exit_command = "continue";
+		dbg_opts.enable_graphviz = false;
+		dbg_opts.show_status = false;
+		dara::frontend::run_cli_repl(interp, dbg_opts);
+	});
+}
 
 void run_file(const char* file_path) {
 	DotPrinter dotprinter;
@@ -30,6 +49,7 @@ void run_file(const char* file_path) {
 	std::string source_code = buffer.str();
 
 	dara::backend::Interpreter interpreter;
+	attach_default_debugger(interpreter);
 	uint16_t file_id =
 	    interpreter.source_manager.load_file(file_path, source_code);
 	Source* s = interpreter.source_manager.get_source(file_id);
@@ -51,23 +71,24 @@ void run_file(const char* file_path) {
 			std::cerr << program_res.error().to_string(*s) << "\n";
 			return;
 		} else {
-			//std::cout << "syntax ok: " << file_path << std::endl;
+			// std::cout << "syntax ok: " << file_path << std::endl;
 		}
 		Program program = std::move(program_res.value());
 
 		std::string dot_result = dotprinter.print(&program);
-            // tempolary off
-	    /*	
-        auto save_res =
-		    save_to_file(std::format("./{}.dot", file_name), dot_result);
-		if (!save_res) {
-			std::cerr << "failed to save dot file Error: " << save_res.error()
-			          << "\n";
-		} else {
-            //
-			//std::cout << "graphviz ok: " << file_path << std::endl;
-		}
-        */
+		// tempolary off
+		///
+		// auto save_res =
+		//     save_to_file(std::format("./{}.dot", file_name), dot_result);
+		// if (!save_res) {
+		//     std::cerr << "failed to save dot file Error: " <<
+		//     save_res.error()
+		//               << "\n";
+		// } else {
+		//     //
+		//     //std::cout << "graphviz ok: " << file_path << std::endl;
+		// }
+		///
 		if (!convert_dot_to_png(dot_result,
 		                        std::format("./{}.png", file_name))) {
 			std::cerr << "failed to convert png file Error: " << "\n";
@@ -91,122 +112,135 @@ void run_file(const char* file_path) {
 		return std::exit(1);
 	}
 }
+
 void run_repl() {
 	dara::backend::Interpreter interpreter;
 	interpreter.dir_stack.push_back(std::filesystem::current_path());
-	// DotPrinter printer;
-	linenoise::SetHistoryMaxLen(100);
-	std::string file_name = "main_repl";
-
-	std::cout << "--------------------------\n";
-	std::cout << "welcome to Dara REPL\n";
-	std::cout << "(Press Ctrl-D or type 'exit' to quit)\n";
-	std::cout << "--------------------------\n";
-
-	std::string input;
-
-	while (true) {
-		DotPrinter dotprinter;
-		std::string line;
-		bool quit = linenoise::Readline(">> ", input);
-		if (quit) {
-			break;
-		}
-		if (!input.empty()) {
-			linenoise::AddHistory(input.c_str());
-		}
-		if (input == "exit" || input == "quit") {
-			break;
-		}
-		if (input.empty()) {
-			continue;
-		}
-
-		try {
-			Source s(input.c_str());
-			dara::frontend::Parser parser(&s);
-			// std::vector<std::unique_ptr<dara::Decl>> program_ast;
-			Program program;
-			// auto res = parse_expr(&s);
-
-			/* main loop */
-			while (!s.isEnd()) {
-				s.skip_whitespace();
-
-				// auto space_res = s.skip_whitespace();
-				// if (!space_res) {
-				//	std::cerr << "syntax error: " << space_res.error().message
-				//	          << "\n";
-				//	return;
-				// }
-
-				dara::lexer::spaces(&s);
-				if (s.isEnd()) {
-					break;
-				}
-
-				/*
-				auto res = parser.decl();
-				// auto res = parser.program();
-				if (!res.has_value()) {
-				    std::cerr << "Error: " << res.error().message << "\n";
-				    program.declarations.clear();
-				    // continue;
-				    break;
-				}
-				program.declarations.push_back(std::move(res.value()));
-				*/
-
-				auto program_res = parser.program();
-				if (!program_res) {
-					std::cerr << "syntax error: " << program_res.error().message
-					          << "\n";
-					return;
-				}
-				program = std::move(program_res.value());
-			}
-			if (program.declarations.empty()) {
-				continue;
-			}
-
-			//std::string dot_result = dotprinter.print(program.declarations);
-			std::string dot_result = dotprinter.print(&program);
-
-			auto save_res =
-			    save_to_file(std::format("./{}.dot", file_name), dot_result);
-
-			if (!save_res) {
-				// MESSAGE("failed to save dot file.", save_res.error());
-				std::cerr << "failed to save dot file Error: "
-				          << save_res.error() << "\n";
-			}
-
-			if (!convert_dot_to_png(dot_result,
-			                        std::format("./{}.png", file_name))) {
-				std::cerr << "failed to convert png file Error: " << "\n";
-			}
-
-			for (const auto& decl : program.declarations) {
-				auto val = interpreter.exec(decl.get());
-				if (!val) {
-					// std::cerr << "Interpreter Error: " << val.error().message
-					std::cerr << val.error().message << "\n";
-					break;
-				}
-			}
-
-			std::cout << "status : success\n";
-
-		} catch (const std::exception& e) {
-			// PRINT_LINE();
-			std::cerr << "Fatal Error: " << e.what() << std::endl;
-		}
-
-		// auto val = interpreter.eval(res.value().get());
-	}
-
-	std::cout << "bye. \n";
+	attach_default_debugger(interpreter);
+	dara::frontend::ReplOptions opts;
+	opts.show_status = true;
+	dara::frontend::run_cli_repl(interpreter, opts);
+	std::cout << "bye.\n";
 }
+
+/*
+void run_repl() {
+    dara::backend::Interpreter interpreter;
+    interpreter.dir_stack.push_back(std::filesystem::current_path());
+    // DotPrinter printer;
+    linenoise::SetHistoryMaxLen(100);
+    std::string file_name = "main_repl";
+
+    std::cout << "--------------------------\n";
+    std::cout << "welcome to Dara REPL\n";
+    std::cout << "(Press Ctrl-D or type 'exit' to quit)\n";
+    std::cout << "--------------------------\n";
+
+    std::string input;
+
+    while (true) {
+        DotPrinter dotprinter;
+        std::string line;
+        bool quit = linenoise::Readline(">> ", input);
+        if (quit) {
+            break;
+        }
+        if (!input.empty()) {
+            linenoise::AddHistory(input.c_str());
+        }
+        if (input == "exit" || input == "quit") {
+            break;
+        }
+        if (input.empty()) {
+            continue;
+        }
+
+        try {
+            Source s(input.c_str());
+            dara::frontend::Parser parser(&s);
+            // std::vector<std::unique_ptr<dara::Decl>> program_ast;
+            Program program;
+            // auto res = parse_expr(&s);
+
+            //main loop
+            while (!s.isEnd()) {
+                s.skip_whitespace();
+
+                // auto space_res = s.skip_whitespace();
+                // if (!space_res) {
+                //	std::cerr << "syntax error: " << space_res.error().message
+                //	          << "\n";
+                //	return;
+                // }
+
+                dara::lexer::spaces(&s);
+                if (s.isEnd()) {
+                    break;
+                }
+
+                ///
+                //auto res = parser.decl();
+                // auto res = parser.program();
+                //if (!res.has_value()) {
+                //    std::cerr << "Error: " << res.error().message << "\n";
+                //    program.declarations.clear();
+                //    // continue;
+                //    break;
+                //}
+                //program.declarations.push_back(std::move(res.value()));
+                ///
+
+                auto program_res = parser.program();
+                if (!program_res) {
+                    std::cerr << "syntax error: " << program_res.error().message
+                              << "\n";
+                    return;
+                }
+                program = std::move(program_res.value());
+            }
+            if (program.declarations.empty()) {
+                continue;
+            }
+
+            // std::string dot_result = dotprinter.print(program.declarations);
+            std::string dot_result = dotprinter.print(&program);
+
+            auto save_res =
+                save_to_file(std::format("./{}.dot", file_name), dot_result);
+
+            if (!save_res) {
+                // MESSAGE("failed to save dot file.", save_res.error());
+                std::cerr << "failed to save dot file Error: "
+                          << save_res.error() << "\n";
+            }
+
+            if (!convert_dot_to_png(dot_result,
+                                    std::format("./{}.png", file_name))) {
+                std::cerr << "failed to convert png file Error: " << "\n";
+            }
+
+            for (const auto& decl : program.declarations) {
+                auto val = interpreter.exec(decl.get());
+                if (!val) {
+                    // std::cerr << "Interpreter Error: " << val.error().message
+                    std::cerr << val.error().message << "\n";
+                    break;
+                }
+            }
+
+            std::cout << "status : success\n";
+
+        } catch (const std::exception& e) {
+            // PRINT_LINE();
+            std::cerr << "Fatal Error: " << e.what() << std::endl;
+        }
+
+        // auto val = interpreter.eval(res.value().get());
+    }
+
+    std::cout << "bye. \n";
+}
+*/
 
 int main(int argc, char* argv[]) {
 	// TraceGuard::enabled = true;

@@ -1,13 +1,12 @@
-
-/* interpreter_decl.cpp */
-//#pragma once
-
-#include "interpreter.hpp"
+/* interpreter_stmt.cpp */
+// #pragma once
 
 #include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <sstream>
+
+#include "interpreter.hpp"
 // #include "environment.hpp"
 
 #include <cmath>
@@ -29,6 +28,7 @@
 #include "map.hpp"
 #include "parser.hpp"
 #include "string.hpp"
+#include "tuple.hpp"
 
 #define PRINT_LINE() \
 	std::cout << "Line: " << __LINE__ << " (in " << __FILE__ << ")" << std::endl
@@ -45,7 +45,6 @@ struct overloaded : Ts... {
 
 template <class... Ts>
 overloaded(Ts...) -> overloaded<Ts...>;
-
 
 Result<void> Interpreter::execute_for_iteration(const std::string& var_name,
                                                 const Value& val, Stmt* body) {
@@ -215,14 +214,14 @@ Result<void> Interpreter::visit_stmt(const Stmt* stmt) {
 			                .span = set_stmt.name.span});
 			        }
 			        */
-                    /*
+			        /*
 			        if (auto valid_res =
 			                cls->validate_static_field_assign(prop_name);
 			            !valid_res) {
-				        return std::unexpected(
-				            valid_res.error().enrich_span(set_stmt.name.span));
+			            return std::unexpected(
+			                valid_res.error().enrich_span(set_stmt.name.span));
 			        }
-                    */
+			        */
 			        /*
 			        return std::unexpected(dara::error::InterpreterError{
 			            .message = "undefined static field '" + prop_name +
@@ -242,7 +241,7 @@ Result<void> Interpreter::visit_stmt(const Stmt* stmt) {
 			        }
 			        cls->set_static(prop_name, this->ensure_value_semantics(
 			                                       val_res.value()));
-                    return {};
+			        return {};
 		        }
 		        return std::unexpected(dara::error::InterpreterError(
 		            "only instances have fields", stmt->span));
@@ -273,7 +272,7 @@ Result<void> Interpreter::visit_stmt(const Stmt* stmt) {
 			        // std::unexpected(dara::error::InterpreterError(
 			        //"only instance have fields", stmt->span));
 		        }
-		        this->out << dara::backend::to_string(res.value())
+		        (*this->out) << dara::backend::to_string(res.value())
 		                  << "\n";  //(**)
 		        return {};
 	        },
@@ -616,7 +615,7 @@ Result<void> Interpreter::visit_stmt(const Stmt* stmt) {
 
 		        return {};
 	        },
-	        // __visit_stmt__forin_stmt__
+	        // __visit_stmt__forin_stmt__ForIn__
 	        [this](const ForInStmt& s) -> Result<void> {
 		        auto iterable_res = this->visit_expr(s.iterable.get());
 		        if (!iterable_res) {
@@ -686,6 +685,35 @@ Result<void> Interpreter::visit_stmt(const Stmt* stmt) {
 					        }
 				        }
 			        }
+		        } else if (const auto* tpl_ptr =
+		                       std::get_if<std::shared_ptr<Tuple>>(
+		                           &iterable_val.data)) {
+
+
+			        if (*tpl_ptr != nullptr) {
+				        // 対象が 配列 の場合 ([a, b, c] など)
+
+				        Tuple* raw_tuple = (*tpl_ptr).get();
+	                    	for (const auto& elem : *raw_tuple) {
+					        // auto previous_env = this->env;
+					        try {
+						        auto loop_res = this->execute_for_iteration(
+						            s.loop_variable.lexeme, elem, s.body.get());
+						        if (!loop_res) {
+							        return loop_res;
+						        }
+
+					        } catch (const dara::backend::ContinueException&) {
+						        // 何もせず環境を戻して、次のイテレーション（C++のループ）へ進む
+						        // this->env = previous_env;
+						        continue;
+					        } catch (const dara::backend::BreakException&) {
+						        // 環境を戻して、C++のループ自体を終了する
+						        // this->env = previous_env;
+						        break;
+					        }
+				        }
+			        }
 		        } else {
 			        return std::unexpected(dara::error::InterpreterError{
 			            "Object is not iterable."});
@@ -729,4 +757,4 @@ Result<void> Interpreter::visit_stmt(const Stmt* stmt) {
 	    stmt->value);
 };
 
-}
+}  // namespace dara::backend

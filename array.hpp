@@ -1,3 +1,4 @@
+/* array.hpp */
 #pragma once
 #include <chrono>
 #include <set>
@@ -17,6 +18,23 @@ std::expected<Value, dara::error::InterpreterError> get_array_property(
 
 
 // Array
+class BuiltinArraySize : public Callable {
+   public:
+	BuiltinArraySize(std::shared_ptr<Array> array) : array(std::move(array)) {}
+	size_t arity() const override { return 0; }
+	std::expected<Value, dara::error::InterpreterError> call(
+	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
+	std::string to_string() const override { return "<native fn array_size>"; }
+
+   private:
+	std::shared_ptr<Array> array;
+	// bool check_inheritance(std::shared_ptr<dara::backend::Class> current,
+	// std::shared_ptr<dara::backend::Class> target);
+};
+
+
+
+
 class BuiltinArrayPush : public Callable {
    public:
 	BuiltinArrayPush(std::shared_ptr<Array> array) : array(std::move(array)) {}
@@ -179,6 +197,53 @@ class BuiltinArrayJoin : public Callable {
 	std::shared_ptr<Array> array;
 };
 
+class BuiltinArrayEnumerate : public Callable {
+   public:
+	BuiltinArrayEnumerate(std::shared_ptr<Array> array) : array(std::move(array)) {}
+	size_t arity() const override { return 0; }
+	std::expected<Value, dara::error::InterpreterError> call(
+	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
+	std::string to_string() const override { return "<native fn array_enumerate>"; }
 
+   private:
+	std::shared_ptr<Array> array;
+};
+
+class BuiltinArrayZip : public Callable {
+   public:
+	BuiltinArrayZip(std::shared_ptr<Array> array) : array(std::move(array)) {}
+	size_t arity() const override { return 1; }
+	std::expected<Value, dara::error::InterpreterError> call(
+	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
+	std::string to_string() const override { return "<native fn array_enumerate>"; }
+
+   private:
+	std::shared_ptr<Array> array;
+};
+
+class BuiltinArrayPartition : public Callable {
+    public:
+	BuiltinArrayPartition(std::shared_ptr<Array> array) : array(std::move(array)) {}
+	size_t arity() const override { return 1; }
+	std::expected<Value, dara::error::InterpreterError> call(
+	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
+	std::string to_string() const override { return "<native fn array_partition>"; }
+
+   private:
+	std::shared_ptr<Array> array;
+   
+};
+
+
+class BuiltinArraySplitOnce : public Callable {
+    public:
+	BuiltinArraySplitOnce(std::shared_ptr<Array> array) : array(std::move(array)) {}
+	size_t arity() const override { return 1; }
+	std::expected<Value, dara::error::InterpreterError> call(
+	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
+	std::string to_string() const override { return "<native fn array_split_once>"; }
+   private:
+	std::shared_ptr<Array> array;
+};
 
 }

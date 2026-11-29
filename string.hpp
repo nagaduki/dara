@@ -8,6 +8,7 @@
 #include "instance.hpp"
 #include "srell.hpp"
 #include "value.hpp"
+#include "tuple.hpp"
 
 namespace dara::backend {
 
@@ -365,14 +366,44 @@ class BuiltinStringSplitRegex : public Callable {
 	String str;
 };
 
-class BuiltinStringMatchAll : public Callable {
+
+class _BuiltinStringMatchAll : public Callable {
    public:
-	BuiltinStringMatchAll(String str) : str(std::move(str)) {}
+	_BuiltinStringMatchAll(String str) : str(std::move(str)) {}
 	size_t arity() const override { return -1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
 	std::string to_string() const override {
 		return "<native fn string_match_all>";
+	}
+
+   private:
+	String str;
+};
+
+
+class BuiltinStringMatchAll : public Callable {
+   public:
+	BuiltinStringMatchAll(String str) : str(std::move(str)) {}
+	size_t arity() const override { return 1; }
+	std::expected<Value, dara::error::InterpreterError> call(
+	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
+	std::string to_string() const override {
+		return "<native fn string_match_all>";
+	}
+
+   private:
+	String str;
+};
+
+class BuiltinStringSplitOnce : public Callable {
+   public:
+	BuiltinStringSplitOnce(String str) : str(std::move(str)) {}
+	size_t arity() const override { return 1; }
+	std::expected<Value, dara::error::InterpreterError> call(
+	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
+	std::string to_string() const override {
+		return "<native fn string_split_once>";
 	}
 
    private:

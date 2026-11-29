@@ -1,7 +1,7 @@
 #include "builtin.hpp"
 
-#include <chrono>
 #include <algorithm>
+#include <chrono>
 #include <format>
 #include <memory>
 #include <memory_resource>
@@ -9,6 +9,7 @@
 #include "callable.hpp"
 #include "error.hpp"
 #include "interpreter.hpp"
+#include "tuple.hpp"
 #include "value.hpp"
 
 #define PRINT_LINE() \
@@ -108,7 +109,7 @@ std::expected<Value, dara::error::InterpreterError> BuiltinLen::call(
 	    dara::error::InterpreterError("Arguments must be an vector"));
 	*/
 	return std::visit(
-	    //overloaded{[](const std::shared_ptr<Array& arr) -> Result<Value> {
+	    // overloaded{[](const std::shared_ptr<Array& arr) -> Result<Value> {
 	    overloaded{[](const std::shared_ptr<Array> arr) -> Result<Value> {
 		               return Value{static_cast<int>(arr->size())};
 	               },
@@ -229,10 +230,10 @@ std::expected<Value, dara::error::InterpreterError> BuiltinAssert::call(
 			// PRINT_LINE();
 			msg += ": " + *str;
 		}
-		//PRINT_LINE();
+		// PRINT_LINE();
 		return std::unexpected(dara::error::InterpreterError(msg));
 	}
-	PRINT_LINE();
+	// PRINT_LINE();
 	std::cout << "Assert passed" << std::endl;
 	return Value{.data = true};
 }
@@ -280,13 +281,13 @@ std::expected<Value, dara::error::InterpreterError> BuiltinProps::call(
 
 		auto current_class = (*instance)->get_class();
 		while (current_class != nullptr) {
-			//for (const auto& [name, method] : current_class->methods) {
+			// for (const auto& [name, method] : current_class->methods) {
 			for (const auto& [name, method] : current_class->members) {
 				prop_names.insert(name);
 			}
 
 			for (const auto& mixin : current_class->mixins) {
-				//for (const auto& [name, method] : mixin->methods) {
+				// for (const auto& [name, method] : mixin->methods) {
 				for (const auto& [name, method] : mixin->members) {
 					prop_names.insert(name);
 				}
@@ -420,6 +421,64 @@ std::expected<Value, dara::error::InterpreterError> BuiltinRequire::call(
 	}
 
 	return interpreter.load_module(target_path.string());
+}
+
+std::expected<Value, dara::error::InterpreterError> BuiltinZip::call(
+    Interpreter& interpreter, const std::vector<Value>& arguments) {
+	if (arguments.size() < 2) {
+		return std::unexpected(dara::error::InterpreterError(
+		    "zip() expects at least 2 array arguments"));
+	}
+
+	std::vector<Array*> input_arrays;
+	input_arrays.reserve(arguments.size());
+	size_t min_size = static_cast<size_t>(-1);
+
+	for (const auto& arg : arguments) {
+		const auto* arr_ptr = std::get_if<std::shared_ptr<Array>>(&arg.data);
+		if (arr_ptr == nullptr || *arr_ptr == nullptr) {
+			return std::unexpected(dara::error::InterpreterError(
+			    "all arguments to zip() must be arrays"));
+		}
+
+		input_arrays.push_back(arr_ptr->get());
+
+		if ((*arr_ptr)->size() < min_size) {
+			min_size = (*arr_ptr)->size();
+		}
+	}
+
+	const auto alloc = interpreter.get_allocator();
+	auto result_array = std::allocate_shared<Array>(alloc);
+	result_array->reserve(min_size);
+
+	const size_t num_arrays = input_arrays.size();
+	for (size_t i = 0; i < min_size; ++i) {
+		std::pmr::vector<Value> tuple_elements(alloc);
+		tuple_elements.reserve(num_arrays);
+
+		for (size_t j = 0; j < num_arrays; ++j) {
+			tuple_elements.push_back((*input_arrays[j])[i].clone(alloc));
+		}
+
+		auto zipped_tuple = std::allocate_shared<Tuple>(
+		    alloc, std::move(tuple_elements));  //(*)
+		result_array->push_back(Value{.data = std::move(zipped_tuple)});
+	}
+	return Value{.data = std::move(result_array)};
+}
+
+
+
+
+std::expected<Value, dara::error::InterpreterError> BuiltinBreakPoint::call(
+    Interpreter& interpreter, const std::vector<Value>& arguments) {
+	if (!arguments.empty()) {
+		return std::unexpected(dara::error::InterpreterError(
+		    "breakpoint() expects exactly 0 arguments"));
+	}
+    interpreter.trigger_breakpoint();
+	return Value{.data = std::monostate{}};
 }
 
 

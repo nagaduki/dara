@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <optional>
 
 #include "ast.hpp"
 //::::::::::::::::::::::::::::::::::::::::::::::::::#include "controlflow.hpp"
@@ -16,6 +17,8 @@
 // class InterpreterError; //(*)
 
 namespace dara::backend {
+
+inline constexpr size_t VARIADIC_ARITY = static_cast<size_t>(-1);
 
 class Interpreter;
 
@@ -115,5 +118,9 @@ class OverloadedFunction : public Callable {
 
 	std::string to_string() const override { return "<Fn " + name + ">"; }
 };
+
+
+
+
 
 }  // namespace dara::backend
