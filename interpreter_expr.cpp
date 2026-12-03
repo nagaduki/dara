@@ -60,9 +60,132 @@ static bool check_inheritance(std::shared_ptr<dara::backend::Class> current,
 	return check_inheritance(current->super, target);
 }
 
+static std::optional<std::string_view> infix_op_to_method_name(
+    dara::core::InfixOperator op) {
+	// 1201
+	using Op = dara::core::InfixOperator;
+	switch (op) {
+		case Op::Add:
+			return "operator+";
+		case Op::Sub:
+			return "operator-";
+		case Op::Mul:
+			return "operator*";
+		case Op::Div:
+			return "operator/";
+		case Op::Pow:
+			return "operator^";
+		case Op::Less:
+			return "operator<";
+		case Op::Greater:
+			return "operator>";
+		case Op::LessEqual:
+			return "operator<=";
+		case Op::GreaterEqual:
+			return "operator>=";
+		case Op::EqualEqual:
+			return "operator==";
+		case Op::NotEqual:
+			return "operator!=";
+		case Op::Range:
+			return "operator..";
+		case Op::BitOr:
+			return "operator|";
+		case Op::LShift:
+			return "operator<<";
+		case Op::RShift:
+			return "operator>>";
+		default:
+			return std::nullopt;
+	}
+}
+
+Result<Value> Interpreter::invoke_callable(const Value& callee,
+                                           const std::vector<Value>& arguments,
+                                           const dara::core::Span& span) {
+	struct SpanGuard {
+		Interpreter* interpreter;
+		std::optional<dara::core::Span> prev;
+		SpanGuard(Interpreter* i, dara::core::Span s)
+		    : interpreter(i), prev(i->get_last_call_span()) {
+			interpreter->set_last_call_span(s);
+		}
+		~SpanGuard() { interpreter->set_last_call_span(prev); }
+	};
+	SpanGuard guard(this, span);
+
+	return std::visit(
+	    overloaded{
+	        [&](std::shared_ptr<dara::backend::Callable> callable)
+	            -> Result<Value> {
+		        if (arguments.size() != callable->arity() &&
+		            callable->arity() != VARIADIC_ARITY) {
+			        return std::unexpected(dara::error::InterpreterError{
+			            "Expected " + std::to_string(callable->arity()) +
+			                " argument but got " +
+			                std::to_string(arguments.size()),
+			            span});
+		        }
+		        struct SpanGuard {
+			        Interpreter* interpreter;
+			        std::optional<dara::core::Span> prev;
+			        SpanGuard(Interpreter* i, dara::core::Span s)
+			            : interpreter(i), prev(i->get_last_call_span()) {
+				        interpreter->set_last_call_span(*prev);
+			        }
+		        };
+		        SpanGuard gard(this, span);
+		        auto call_res = callable->call(*this, arguments);
+		        if (!call_res) {
+			        return std::unexpected(call_res.error().enrich_span(span));
+		        }
+		        return call_res;
+	        },
+	        [&](std::shared_ptr<dara::backend::Class> cls) -> Result<Value> {
+		        if (arguments.size() != cls->arity() &&
+		            cls->arity() != static_cast<size_t>(-1)) {
+			        return std::unexpected(dara::error::InterpreterError{
+			            "Expected " + std::to_string(cls->arity()) +
+			                " argument but got_ " +
+			                std::to_string(arguments.size()),
+			            span});
+		        }
+		        auto call_res = cls->call(*this, arguments);
+		        if (!call_res) {
+			        return std::unexpected(call_res.error().enrich_span(span));
+		        }
+		        return call_res;
+	        },
+	        [&](auto&&) -> Result<Value> {
+		        return std::unexpected(dara::error::InterpreterError(
+		            "can only call function and classes", span));
+	        }
+
+	    }  // namespace dara::backend
+	    ,
+	    callee.data);
+}
+
 /* eval_infix */
 Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
                                       const Value& rhs_val, const Expr* expr) {
+	// overload dispatch //
+	if (const auto* lhs_inst =
+	        std::get_if<std::shared_ptr<dara::backend::Instance>>(
+	            &lhs_val.data)) {
+		if (*lhs_inst) {
+			if (auto method_name = infix_op_to_method_name(op)) {
+				auto method_res =
+				    (*lhs_inst)->get(*this, std::string(*method_name));
+				if (method_res.has_value()) {
+					std::vector<Value> args = {rhs_val};
+					return this->invoke_callable(method_res.value(), args,
+					                             expr->span);
+				}
+			}
+		}
+	}
+
 	return std::visit(
 	    overloaded{
 	        // Numeric
@@ -569,97 +692,116 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 		        }
 		        return Value{val_opt.value()};
 	        },
-	        //__vist_expr__CallExpr__
 	        [this, expr](const CallExpr& e) -> Result<Value> {
 		        auto val_opt = this->visit_expr(e.callee.get());
-
 		        if (!val_opt) {
 			        return std::unexpected(val_opt.error());
 		        }
-		        Value callee = val_opt.value();
-
 		        std::vector<Value> arguments;
-		        // Array arguments;
+		        arguments.reserve(e.arguments.size());
 		        for (const auto& arg_expr : e.arguments) {
 			        auto arg_res = this->visit_expr(arg_expr.get());
-			        if (!arg_res) return std::unexpected(arg_res.error());
-			        arguments.push_back(arg_res.value());  //(A)
+			        if (!arg_res) {
+				        return std::unexpected(arg_res.error());
+			        }
+			        arguments.push_back(arg_res.value());
 		        }
-		        return std::visit(
-		            overloaded{
-		                //__visit__CallExpr__Callable__
-		                [&, expr](
-		                    std::shared_ptr<dara::backend::Callable> callable)
-		                    -> Result<Value> {
-			                // if (callable->arity() != -1) {
-			                if (arguments.size() != callable->arity() &&
-			                    // callable->arity() != -1) {
-			                    callable->arity() != VARIADIC_ARITY) {
-				                return std::unexpected(
-				                    dara::error::InterpreterError{
-				                        "Expected " +
-				                            std::to_string(callable->arity()) +
-				                            " argument but got " +
-				                            std::to_string(arguments.size()) +
-				                            " in __visit__CallExpr__Callable__",
-				                        expr->span});
-			                }
-			                // SpanGuard
-			                struct SpanGuard {
-				                Interpreter* interpreter;
-				                std::optional<dara::core::Span> prev;
-				                SpanGuard(Interpreter* i, dara::core::Span s)
-				                    : interpreter(i),
-
-				                      prev(i->get_last_call_span()) {
-					                interpreter->set_last_call_span(s);
-				                }
-				                ~SpanGuard() {
-					                if (prev.has_value()) {
-						                interpreter->set_last_call_span(*prev);
-					                }
-				                }
-			                };
-                            this->set_last_call_span(expr->span);
-			                auto call_res = callable->call(*this, arguments);
-			                if (!call_res) {
-				                return std::unexpected(
-				                    call_res.error().enrich_span(expr->span));
-			                }
-			                return call_res;
-		                },
-		                //__visit__CallExpr__Class__
-		                [&, expr](std::shared_ptr<dara::backend::Class> cls)
-		                    -> Result<Value> {
-			                // 1029
-			                if (arguments.size() != cls->arity() &&
-			                    cls->arity() != static_cast<size_t>(-1)) {
-				                return std::unexpected(
-				                    dara::error::InterpreterError{
-				                        "Expected " +
-				                            std::to_string(cls->arity()) +
-				                            " argument but got " +
-				                            std::to_string(arguments.size()) +
-				                            ".",
-				                        expr->span});
-			                }
-
-			                auto call_res = cls->call(*this, arguments);
-			                if (!call_res) {
-				                return std::unexpected(
-				                    call_res.error().enrich_span(expr->span));
-			                }
-			                return call_res;
-		                },
-		                [&](auto&&) -> Result<Value> {
-			                return std::unexpected(
-			                    dara::error::InterpreterError(
-			                        "Can only call function and "
-			                        "classes",
-			                        expr->span));
-		                }},
-		            callee.data);
+		        return this->invoke_callable(val_opt.value(), arguments,
+		                                     expr->span);
 	        },
+	        /*
+	        //__vist_expr__CallExpr__
+	        [this, expr](const CallExpr& e) -> Result<Value> {
+	            auto val_opt = this->visit_expr(e.callee.get());
+
+	            if (!val_opt) {
+	                return std::unexpected(val_opt.error());
+	            }
+	            Value callee = val_opt.value();
+	            std::vector<Value> arguments;
+	            // Array arguments;
+	            for (const auto& arg_expr : e.arguments) {
+	                auto arg_res = this->visit_expr(arg_expr.get());
+	                if (!arg_res) return std::unexpected(arg_res.error());
+	                arguments.push_back(arg_res.value());  //(A)
+	            }
+	            return std::visit(
+	                overloaded{
+	                    //__visit__CallExpr__Callable__
+	                    [&, expr](
+	                        std::shared_ptr<dara::backend::Callable> callable)
+	                        -> Result<Value> {
+	                        // if (callable->arity() != -1) {
+	                        if (arguments.size() != callable->arity() &&
+	                            // callable->arity() != -1) {
+	                            callable->arity() != VARIADIC_ARITY) {
+	                            return std::unexpected(
+	                                dara::error::InterpreterError{
+	                                    "Expected " +
+	                                        std::to_string(callable->arity()) +
+	                                        " argument but got " +
+	                                        std::to_string(arguments.size()) +
+	                                        " in __visit__CallExpr__Callable__",
+	                                    expr->span});
+	                        }
+	                        // SpanGuard
+	                        struct SpanGuard {
+	                            Interpreter* interpreter;
+	                            std::optional<dara::core::Span> prev;
+	                            SpanGuard(Interpreter* i, dara::core::Span s)
+	                                : interpreter(i),
+
+	                                  prev(i->get_last_call_span()) {
+	                                interpreter->set_last_call_span(s);
+	                            }
+	                            ~SpanGuard() {
+	                                // if (prev.has_value()) {
+	                                interpreter->set_last_call_span(*prev);
+	                                //}
+	                            }
+	                        };
+	                        this->set_last_call_span(expr->span);
+	                        auto call_res = callable->call(*this, arguments);
+	                        if (!call_res) {
+	                            return std::unexpected(
+	                                call_res.error().enrich_span(expr->span));
+	                        }
+	                        return call_res;
+	                    },
+	                    //__visit__CallExpr__Class__
+	                    [&, expr](std::shared_ptr<dara::backend::Class> cls)
+	                        -> Result<Value> {
+	                        // 1029
+	                        if (arguments.size() != cls->arity() &&
+	                            cls->arity() != static_cast<size_t>(-1)) {
+	                            return std::unexpected(
+	                                dara::error::InterpreterError{
+	                                    "Expected " +
+	                                        std::to_string(cls->arity()) +
+	                                        " argument but got " +
+	                                        std::to_string(arguments.size()) +
+	                                        ".",
+	                                    expr->span});
+	                        }
+
+	                        auto call_res = cls->call(*this, arguments);
+	                        if (!call_res) {
+	                            return std::unexpected(
+	                                call_res.error().enrich_span(expr->span));
+	                        }
+	                        return call_res;
+	                    },
+	                    [&](auto&&) -> Result<Value> {
+	                        return std::unexpected(
+	                            dara::error::InterpreterError(
+	                                "Can only call function and "
+	                                "classes",
+	                                expr->span));
+	                    }},
+	                callee.data);
+	        },
+	        */
+
 	        // __visit_expr__GetExpr__
 	        [this, expr](const GetExpr& e) -> Result<Value> {
 		        // object.methodのうちまず"object"の方を評価する

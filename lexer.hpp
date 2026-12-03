@@ -18,7 +18,8 @@ constexpr bool isSpace(char ch) {
 // constexpr bool isSpace(char ch) { return ch == '\t' || ch == ' ' || ch ==
 // '\r'; }
 
-//using Rule = std::function<std::expected<T, dara::error::SyntaxError>(Source*)>;
+// using Rule = std::function<std::expected<T,
+// dara::error::SyntaxError>(Source*)>;
 
 constexpr bool isDigit(char ch) { return '0' <= ch && ch <= '9'; }
 constexpr bool isUpper(char ch) { return 'A' <= ch && ch <= 'Z'; }
@@ -26,6 +27,7 @@ constexpr bool isLower(char ch) { return 'a' <= ch && ch <= 'z'; }
 constexpr bool isAlpha(char ch) { return isUpper(ch) || isLower(ch); }
 constexpr bool isAlphaNum(char ch) { return isAlpha(ch) || isDigit(ch); }
 constexpr bool isLetter(char ch) { return isAlpha(ch) || ch == '_'; }
+constexpr bool isLetterNum(char ch) { return isLetter(ch) || isDigit(ch); }
 
 constexpr bool isAdd(char ch) { return ch == '+'; }
 constexpr bool isSub(char ch) { return ch == '-'; }
@@ -60,6 +62,10 @@ inline dara::combinator::Rule<char> alphaNum =
     dara::combinator::left("not alpha or number");
 inline dara::combinator::Rule<char> letter =
     dara::combinator::satisfy(isLetter) || dara::combinator::left("not letter");
+inline dara::combinator::Rule<char> letterNum =
+    dara::combinator::satisfy(isLetterNum) ||
+    dara::combinator::left("not letter or number");
+
 inline dara::combinator::Rule<std::string> spaces =
     dara::combinator::many(space);
 
@@ -84,7 +90,6 @@ inline dara::combinator::Rule<char> Neg =
     dara::combinator::satisfy(isNeg) || dara::combinator::left("not '-'");
 inline dara::combinator::Rule<char> Not =
     dara::combinator::satisfy(isNot) || dara::combinator::left("not '!'");
-
 
 bool isChar(char ch, char c);
 bool isNotChar(char ch, char c);
@@ -114,7 +119,7 @@ dara::combinator::Rule<T> token(const dara::combinator::Rule<T>& p) {
 		auto res = p(s);
 
 		if (res) {
-			//s->skip_whitespace();
+			// s->skip_whitespace();
 
 			// auto space_res = s->skip_whitespace();
 			// if (!space_res) {
@@ -135,7 +140,7 @@ extern dara::combinator::Rule<std::string> string_literal;
 // extern dara::combinator::Rule<std::string> boolean_literal;
 extern dara::combinator::Rule<bool> boolean_literal;
 extern dara::combinator::Rule<std::monostate> nil_literal;
-//extern dara::combinator::Rule<std::string> identifier;
+// extern dara::combinator::Rule<std::string> identifier;
 extern dara::combinator::Rule<dara::ast::Identifier> identifier;
 
 /* for stmt */

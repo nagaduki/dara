@@ -1,3 +1,4 @@
+/* operator.hpp */
 #pragma once
 
 namespace dara::core {
@@ -19,7 +20,11 @@ enum class InfixOperator {
 	And,
 	Or,
 	Is,
-	Range
+	Range,
+    Pipe,   // |>
+    BitOr,  // |
+    LShift, // <<
+    RShift  // >>
 };
 // enum class PrefixOperator { Neg, Pos, Not, Inc, Dec };
 enum class PrefixOperator { Neg, Pos, Not };

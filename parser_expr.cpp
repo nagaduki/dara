@@ -63,9 +63,42 @@ static constexpr InfixRule infix_rules[] = {
 	               return InfixOpExpr{InfixOperator::Pow, std::move(l),
 	                                  std::move(r)};
                }}},
+    // --- 演算子overload
+    //
+    InfixRule{InfixOperator::Pipe,
+              {54, 55,
+               [](ExprPtr l, ExprPtr r) -> ExprValue {
+	               if (auto* call = std::get_if<CallExpr>(&r->value)) {
+		               call->arguments.insert(call->arguments.begin(),
+		                                      std::move(l));
+		               return std::move(*call);
+	               }
+	               std::vector<ExprPtr> args;
+	               args.push_back(std::move(l));
+	               return CallExpr{std::move(r), std::move(args)};
+               }}},
+    InfixRule{InfixOperator::BitOr,
+              {56, 57,
+               [](ExprPtr l, ExprPtr r) -> ExprValue {
+	               return InfixOpExpr{InfixOperator::BitOr, std::move(l),
+	                                  std::move(r)};
+               }}},
+    InfixRule{InfixOperator::LShift,
+              {58, 59,
+               [](ExprPtr l, ExprPtr r) -> ExprValue {
+	               return InfixOpExpr{InfixOperator::LShift, std::move(l),
+	                                  std::move(r)};
+               }}},
+    InfixRule{InfixOperator::RShift,
+              {58, 59,
+               [](ExprPtr l, ExprPtr r) -> ExprValue {
+	               return InfixOpExpr{InfixOperator::RShift, std::move(l),
+	                                  std::move(r)};
+               }}},
+    //
+    //
+    //
     // --- 比較演算 ---
-    //
-    //
     InfixRule{InfixOperator::Is,
               {50, 51,
                [](ExprPtr l, ExprPtr r) -> ExprValue {
@@ -317,10 +350,10 @@ std::expected<InfixOperator, dara::error::SyntaxError> Parser::infix_op()
 
 	// auto res = (sym('+') || sym('-') || sym('*') || sym('/') || sym('^') ||
 	//             sym('=') || sym('<') || sym('>') )(this->s);
-	auto res =
-	    (sym("<=") || sym(">=") || StrictEqual || sym("==") || sym("!=") ||
-	     Is || And || Or || sym("..") || sym("+") || sym("-") || sym("*") ||
-	     sym("/") || sym("^") || sym("=") || sym("<") || sym(">"))(this->s);
+	auto res = (sym("|>") || sym("<<") || sym(">>") || sym("<=") || sym(">=") ||
+	            StrictEqual || sym("==") || sym("!=") || Is || And || Or ||
+	            sym("..") || sym("|") || sym("+") || sym("-") || sym("*") || sym("/") ||
+	            sym("^") || sym("=") || sym("<") || sym(">"))(this->s);
 	// auto res = (Add || Sub || Mul || Div)(s);
 	if (!res) {
 		return std::unexpected(res.error());
@@ -328,6 +361,11 @@ std::expected<InfixOperator, dara::error::SyntaxError> Parser::infix_op()
 	// char op = res.value();
 	std::string op = res.value();
 
+    // 1201
+	if (op == "|>") return InfixOperator::Pipe;
+	if (op == "|") return InfixOperator::BitOr;
+	if (op == "<<") return InfixOperator::LShift;
+	if (op == ">>") return InfixOperator::RShift;
 	if (op == "+") return InfixOperator::Add;
 	if (op == "-") return InfixOperator::Sub;
 	if (op == "*") return InfixOperator::Mul;

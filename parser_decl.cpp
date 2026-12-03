@@ -157,10 +157,23 @@ Parser::fn_decl() {
 	         .span = Span{start, end}});
 }
 
+std::optional<std::string> parse_overloadable_operator(dara::core::Source* s) {
+	static const std::vector<std::string> ops = {
+	    ">>", "<<", "==", "!=", "<=", ">=", "..", "+",
+	    "-",  "*",  "/",  "^",  "|",  "<",  ">"};
+	for (const auto& op : ops) {
+		dara::core::Source backup = *s;
+		if (dara::lexer::sym(op)(s)) {
+			return op;
+		}
+		*s = backup;
+	}
+	return std::nullopt;
+}
+
 // class_decl in parser_decl
 // __class_decl__//
 std::expected<std::unique_ptr<Decl>, dara::error::SyntaxError>
-
 Parser::class_decl() {
 	this->s->skip_whitespace();
 	size_t start = s->get_current();
@@ -289,7 +302,7 @@ Parser::class_decl() {
 			// fields.push_back(field_stmt_node.value());
 
 			fields.push_back(dara::ast::FieldDecl{
-			//static_fields.push_back(dara::ast::FieldDecl{
+			    // static_fields.push_back(dara::ast::FieldDecl{
 			    .name = std::move(field_name_res.value()),
 			    .initializer = std::move(initializer),
 			    .span = Span{member_start, field_end, this->s->get_id()}});
@@ -304,7 +317,7 @@ Parser::class_decl() {
 		//__class_decl__static_field_and_method__
 
 		Identifier method_name;
-		//bool is_static_method = false;
+		// bool is_static_method = false;
 		bool is_static_method = false;
 
 		//
@@ -361,7 +374,7 @@ Parser::class_decl() {
 				}
 				size_t static_field_end = s->get_current();
 
-				//fields.push_back(dara::ast::FieldDecl{
+				// fields.push_back(dara::ast::FieldDecl{
 				static_fields.push_back(dara::ast::FieldDecl{
 				    .name = std::move(static_field_name_res.value()),
 				    .initializer = std::move(expr_res.value()),
@@ -372,9 +385,9 @@ Parser::class_decl() {
 			}
 		}
 
-		//Identifier method_name;
-		//bool is_static_method = false;
-		//  __B-2__
+		// Identifier method_name;
+		// bool is_static_method = false;
+		//   __B-2__
 		if (Static(this->s)) {
 			is_static_method = true;
 			this->s->skip_whitespace();
@@ -401,6 +414,22 @@ Parser::class_decl() {
 
 			// std::string method_name = method_name_res.value();
 			method_name = method_name_res.value();
+
+			// 1201
+			if (method_name.lexeme == "operator") {
+				if (is_static_method) {
+					return std::unexpected(this->s->make_error(
+					    "Operator overload cannnot be static"));
+				}
+				auto op_opt = parse_overloadable_operator(this->s);
+				if (!op_opt) {
+					return std::unexpected(this->s->make_error(
+					    "expected overloadable operator after 'operator'"));
+				}
+				method_name.lexeme = "operator" + *op_opt;
+				method_name.span.end = this->s->get_current();
+			}
+
 		} else {
 			// __C-2__ Constructor without fn
 			auto method_name_res = identifier(this->s);
@@ -420,7 +449,7 @@ Parser::class_decl() {
 		}
 
 		// check conflicts
-		//if (is_static) {
+		// if (is_static) {
 		if (is_static_method) {
 			for (const auto& existing_static_field : static_fields) {
 				if (existing_static_field.name.lexeme == method_name.lexeme) {
@@ -506,7 +535,7 @@ Parser::class_decl() {
 		fn_expr_node->span = member_span;
 
 		// method regist phase
-		//if (is_static) {
+		// if (is_static) {
 		if (is_static_method) {
 			static_methods.push_back(
 			    MethodDecl{.name = std::move(method_name),
@@ -522,7 +551,7 @@ Parser::class_decl() {
 	    ClassDecl{.name = std::move(class_name),
 	              .super = std::move(super),
 	              .mixins = std::move(mixins),
-	              .fields = std::move(fields),  // fix
+	              .fields = std::move(fields),                // fix
 	              .static_fields = std::move(static_fields),  // fix
 	              .methods = std::move(methods),
 	              .static_methods = std::move(static_methods)};

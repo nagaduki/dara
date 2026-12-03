@@ -139,11 +139,20 @@ class Interpreter {
 		this->breakpoint_handler = std::move(handler);
 	}
 
+	/*
 	void set_last_call_span(dara::core::Span span) {
+	    this->last_call_span = span;
+	}
+	*/
+	void set_last_call_span(std::optional<dara::core::Span> span) {
 		this->last_call_span = span;
 	}
 
-	dara::core::Span get_last_call_span() { return this->last_call_span.value(); }
+	// dara::core::Span get_last_call_span() { return
+	// this->last_call_span.value(); }
+	std::optional<dara::core::Span> get_last_call_span() {
+		return this->last_call_span;
+	}
 	// 1129
 
 	std::string format_breakpoint_location() {
@@ -224,6 +233,10 @@ class Interpreter {
 	                                     const Value&,
 	                                     const dara::ast::Expr*); /* 4 */
 	int factorial(int n);
+
+	dara::ast::Result<Value> invoke_callable(
+	    const Value& callee, const std::vector<Value>& arguments,
+	    const dara::core::Span& span);
 
 	void define_native_classes() {
 		std::unordered_map<std::string, Value> object_methods;

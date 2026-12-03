@@ -299,7 +299,8 @@ Rule<dara::ast::Identifier> identifier = [](Source* s)
 	// size_t start = s->get_current();
 
 	// auto identifier_parser = token(many1(alphaNum));
-	auto identifier_parser = token(many1(letter) + many(alphaNum));
+	//auto identifier_parser = token(many1(letter) + many(alphaNum));
+	auto identifier_parser = token(letter + many(letterNum));
 
 	auto res = identifier_parser(s);
 	if (!res) {
