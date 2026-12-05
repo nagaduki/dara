@@ -24,6 +24,7 @@
 // #include "native_function.hpp"
 #include "array.hpp"
 #include "builtin.hpp"
+#include "enum.hpp"
 #include "environment.hpp"
 #include "map.hpp"
 #include "parser.hpp"
@@ -371,6 +372,32 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 		            "unsupported oprator",
 		        });
 	        },
+
+	        [op, expr](
+	            std::shared_ptr<dara::backend::EnumValue> l,
+	            std::shared_ptr<dara::backend::EnumValue> r) -> Result<Value> {
+		        bool same = (l && r) && (l->def == r->def) &&
+		                    (l->ordinal == r->ordinal);
+		        if (op == InfixOperator::EqualEqual ||
+		            op == InfixOperator::StrictEqual) {
+			        return Value{.data = same};
+		        }
+		        if (op == InfixOperator::NotEqual) {
+			        return Value{.data = !same};
+		        }
+		        return std::unexpected(dara::error::InterpreterError{
+		            "unsupported operator for enum", expr->span});
+	        },
+	        [op, expr](
+	            std::shared_ptr<dara::backend::EnumValue> l,
+	            std::shared_ptr<dara::backend::EnumDef> r) -> Result<Value> {
+		        if (op == InfixOperator::Is) {
+			        return Value{.data = (l && r && l->def == r)};
+		        }
+		        return std::unexpected(dara::error::InterpreterError{
+		            "unsupported operator for enum", expr->span});
+	        },
+
 	        //[op, expr](const auto&, const auto& r_val) ->
 	        // Result<Value> {
 	        /*
@@ -863,6 +890,40 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 			                return dara::backend::get_string_property(
 			                    *this, str, e.name);
 		                },
+		                [&](std::shared_ptr<EnumDef> enum_def)
+		                    -> Result<Value> {
+			                auto ord_opt =
+			                    enum_def->find_ordinal(e.name.lexeme);
+			                if (!ord_opt.has_value()) {
+				                return std::unexpected(
+				                    dara::error::InterpreterError(
+				                        "enum '" + enum_def->name +
+				                            "' has no member '" +
+				                            e.name.lexeme + "'",
+				                        e.name.span));
+			                }
+			                auto ev = std::allocate_shared<EnumValue>(
+			                    this->alloc, enum_def, e.name.lexeme,
+			                    ord_opt.value());
+			                return Value{ev};
+		                },
+		                [&](std::shared_ptr<EnumValue> enum_val)
+		                    -> Result<Value> {
+			                if (e.name.lexeme == "name") {
+				                return Value{String(enum_val->name.c_str(),
+				                                    this->alloc)};
+			                }
+			                if (e.name.lexeme == "ordinal") {
+				                return Value{enum_val->ordinal};
+			                }
+			                return std::unexpected(
+			                    dara::error::InterpreterError(
+			                        "enum value '" + enum_val->def->name + "." +
+			                            enum_val->name + "' has no property '" +
+			                            e.name.lexeme,
+			                        e.name.span));
+		                },
+
 		                // 3. それ以外の型にはドットアクセス不可
 		                [&](auto&&) -> Result<Value> {
 			                return std::unexpected(

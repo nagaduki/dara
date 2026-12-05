@@ -563,6 +563,59 @@ Parser::class_decl() {
 	         .span = Span{start, end, this->s->get_id()}});
 }
 
+std::expected<std::unique_ptr<Decl>, dara::error::SyntaxError>
+Parser::enum_decl() {
+	this->s->skip_whitespace();
+	size_t start = this->s->get_current();
+
+	auto name_res = identifier(this->s);
+	if (!name_res) {
+		return std::unexpected(this->s->make_error("Expected enum name"));
+	}
+	dara::ast::Identifier enum_name = name_res.value();
+
+	if (!LBrace(this->s)) {
+		return std::unexpected(
+		    this->s->make_error("Expected'{' before enum body"));
+	}
+
+	std::vector<dara::ast::Identifier> members;
+	std::unordered_set<std::string> seen;
+
+	if (!RBrace(this->s)) {
+		while (true) {
+			auto member_res = identifier(this->s);
+			if (!member_res) {
+				return std::unexpected(
+				    this->s->make_error("Expected enum member name"));
+			}
+			if (seen.contains(member_res->lexeme)) {
+				return std::unexpected(this->s->make_error(
+				    "duplicate enum member '" + member_res->lexeme +
+				    "' in enum '" + enum_name.lexeme));
+				;
+			}
+            seen.insert(member_res->lexeme);
+            members.push_back(std::move(member_res.value()));
+			if (RBrace(this->s)) {
+				break;
+			}
+			if (!Comma(this->s)) {
+				return std::unexpected(this->s->make_error(
+				    "expected '.' orr '}' in enum declaration"));
+			}
+			if (RBrace(this->s)) {
+				break;
+			}
+		}
+	}
+	size_t end = this->s->get_current();
+	return std::make_unique<Decl>(Decl{
+	    .value =
+	        EnumDecl{.name = std::move(enum_name), .members = move(members)},
+	    .span = Span{start, end, this->s->get_id()}});
+}
+
 /*
 Parser::class_decl() {
     this->s->skip_whitespace();
@@ -884,6 +937,7 @@ this->loop_depth);
 }
 */
 
+// __decl__
 std::expected<std::unique_ptr<Decl>, dara::error::SyntaxError> Parser::decl() {
 	this->s->skip_whitespace();  //(**)
 	// auto space_res = this->s->skip_whitespace();
@@ -899,7 +953,11 @@ std::expected<std::unique_ptr<Decl>, dara::error::SyntaxError> Parser::decl() {
 	if (Class(this->s)) {
 		return this->class_decl();
 	}
+	*(this->s) = backup;
 
+	if (Enum(this->s)) {
+		return this->enum_decl();
+	}
 	*(this->s) = backup;
 
 	if (Function(this->s)) {

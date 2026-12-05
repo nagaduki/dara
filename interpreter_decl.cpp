@@ -1,12 +1,12 @@
 /* interpreter_decl.cpp */
-//#pragma once
-
-#include "interpreter.hpp"
+// #pragma once
 
 #include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <sstream>
+
+#include "interpreter.hpp"
 // #include "environment.hpp"
 
 #include <cmath>
@@ -24,6 +24,7 @@
 // #include "native_function.hpp"
 #include "array.hpp"
 #include "builtin.hpp"
+#include "enum.hpp"
 #include "environment.hpp"
 #include "map.hpp"
 #include "parser.hpp"
@@ -44,7 +45,6 @@ struct overloaded : Ts... {
 
 template <class... Ts>
 overloaded(Ts...) -> overloaded<Ts...>;
-
 
 /* visit_decl in interpreter.cpp */
 Result<void> Interpreter::visit_decl(const Decl* decl) {
@@ -284,7 +284,7 @@ Result<void> Interpreter::visit_decl(const Decl* decl) {
 						                    "in "
 						                    "class '" +
 						                    d.name.lexeme + "'",
-						                //method_decl.span));
+						                // method_decl.span));
 						                method_decl.name.span));
 					        }
 				        } else {
@@ -294,7 +294,7 @@ Result<void> Interpreter::visit_decl(const Decl* decl) {
 						                "duplicate method '" + method_name +
 						                    "' in class '" + d.name.lexeme +
 						                    "'",
-						                //method_decl.span));
+						                // method_decl.span));
 						                method_decl.name.span));
 					        }
 					        // __visit_decl__check_conflict
@@ -308,7 +308,7 @@ Result<void> Interpreter::visit_decl(const Decl* decl) {
 						                    "class "
 						                    "'" +
 						                    d.name.lexeme + "'",
-						                //method_decl.span));
+						                // method_decl.span));
 						                method_decl.name.span));
 					        }
 					        this_methods.insert(method_name);
@@ -541,6 +541,24 @@ Result<void> Interpreter::visit_decl(const Decl* decl) {
 	        */
 
 	        [this](const MethodDecl& d) -> Result<void> { return {}; },
+	        [this](const EnumDecl& d) -> Result<void> {
+		        std::vector<std::string> member_names;
+		        member_names.reserve(d.members.size());
+		        for (const auto& m : d.members) {
+			        member_names.push_back(m.lexeme);
+		        }
+		        auto enum_def = std::allocate_shared<dara::backend::EnumDef>(
+		            this->alloc, d.name.lexeme, std::move(member_names));
+
+		        //		        auto enum_def =
+		        // std::allocate_shared<dara::backend::EnumDef>(
+		        //		            this->alloc, d.name.lexeme,
+		        //std::move(member_names));
+		        this->env->define(d.name.lexeme, Value{enum_def});
+
+		        return {};
+	        },
+
 	        [this](const TopLevelStmt& d) -> Result<void> {
 		        return this->visit_stmt(d.stmt.get());
 	        },
@@ -555,5 +573,4 @@ Result<void> Interpreter::visit_decl(const Decl* decl) {
 	    decl->value);
 }
 
-
-}
+}  // namespace dara::backend

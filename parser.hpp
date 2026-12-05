@@ -181,6 +181,8 @@ class Parser {
 
 	std::expected<std::unique_ptr<Decl>, dara::error::SyntaxError> class_decl();
 
+	std::expected<std::unique_ptr<Decl>, dara::error::SyntaxError> enum_decl();
+
 	std::expected<std::unique_ptr<Decl>, dara::error::SyntaxError> decl();
 
 	std::expected<dara::ast::Program, dara::error::SyntaxError> program();

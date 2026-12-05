@@ -19,6 +19,8 @@ namespace dara::backend {
     class Class;
     class Instance;
     class Callable;
+    struct EnumDef;
+    struct EnumValue;
 }
 
 /*
@@ -64,6 +66,8 @@ using ValueData = std::variant<char, int, double, bool, Range,
                                std::shared_ptr<Callable>,
                                std::shared_ptr<Class>,
                                std::shared_ptr<Instance>,
+                               std::shared_ptr<EnumDef>,
+                               std::shared_ptr<EnumValue>,
                                //
                                std::monostate>;
 

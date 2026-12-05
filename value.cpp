@@ -9,6 +9,7 @@
 #include "callable.hpp"
 // #include "lexer.hpp"
 #include "class.hpp"
+#include "enum.hpp"
 #include "instance.hpp"
 #include "tuple.hpp"
 #include "value.hpp"
@@ -191,8 +192,26 @@ std::string to_string(const Value& val) {
 		        auto cls = inst->get_class();
 		        return "<instance of " + (cls ? cls->name : "anonymous") + ">";
 	        },
+	        [](const std::shared_ptr<dara::backend::EnumDef>& enum_def)
+	            -> std::string {
+		        if (!enum_def) {
+			        return "<null enum>";
+		        }
+		        return "<enum " + enum_def->name + ">";
+	        },
+	        [](const std::shared_ptr<dara::backend::EnumValue>& enum_val)
+	            -> std::string {
+		        if (!enum_val) {
+			        return "<null enum value>";
+		        }
+		        if (!enum_val->def) {
+			        return enum_val->def->name + "." + enum_val->name;
+		        }
+                return enum_val->name;
+	        },
 
 	        [](const auto&) { return std::string("unknown"); }}
+	    // namespace dara::backend
 	    // namespace dara::backend
 	    ,
 	    val.data);
@@ -200,7 +219,8 @@ std::string to_string(const Value& val) {
 
 Value Value::_clone(allocator_type alloc) const {
 	if (auto* arr_ptr = std::get_if<std::shared_ptr<Array>>(&this->data)) {
-		// auto cloned_array = std::allocate_shared<Array>(alloc, alloc);
+		// auto cloned_array = std::allocate_shared<Array>(alloc,
+		// alloc);
 		auto cloned_array = std::allocate_shared<Array>(alloc);
 
 		for (const auto& elem : **arr_ptr) {
@@ -251,8 +271,8 @@ Value Value::clone(allocator_type alloc) const {
 		        }
 		        std::pmr::vector<Value> cloned_elements(alloc);
 		        cloned_elements.reserve(arr->size());
-		        // auto cloned_array = std::allocate_shared<Array>(alloc,
-		        // alloc);
+		        // auto cloned_array =
+		        // std::allocate_shared<Array>(alloc, alloc);
 		        for (const auto& elem : *arr) {
 			        cloned_elements.push_back(elem.clone(alloc));  //(***)
 		        }
@@ -265,8 +285,8 @@ Value Value::clone(allocator_type alloc) const {
 		        }
 		        Map cloned_elements(alloc);
 		        cloned_elements.reserve(map->size());
-		        // auto cloned_array = std::allocate_shared<Array>(alloc,
-		        // alloc);
+		        // auto cloned_array =
+		        // std::allocate_shared<Array>(alloc, alloc);
 		        for (const auto& [key, value] : *map) {
 			        String cloned_key(key.c_str(), alloc);
 			        Value cloned_val = value.clone(alloc);

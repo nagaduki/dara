@@ -186,9 +186,7 @@ using ExprValue =
     std::variant<IntExpr, DoubleExpr, CharExpr, StringExpr, BoolExpr,
                  // IdentifierExpr,
                  // AssignExpr,
-                 ArrayExpr,
-                 TupleExpr,
-                 MapExpr, IndexExpr, GetExpr, ThisExpr,
+                 ArrayExpr, TupleExpr, MapExpr, IndexExpr, GetExpr, ThisExpr,
                  //
                  CallExpr, FunctionExpr,
                  // VarExpr, InfixOpExpr, PrefixOpExpr, PostfixOpExpr>;
@@ -410,9 +408,14 @@ struct TopLevelStmt {
 	std::unique_ptr<Stmt> stmt;
 };
 
+struct EnumDecl {
+	dara::ast::Identifier name;
+	std::vector<dara::ast::Identifier> members;
+};
+
 /* 今後はIfDecl, WhileDecl, ForDeclと増える */
-using DeclValue = std::variant<VarDecl,  // EnumDecl,
-                                         // ImportDecl,
+using DeclValue = std::variant<VarDecl, EnumDecl,
+                               // ImportDecl,
                                MethodDecl, ClassDecl,
 
                                // InterfaxceDecl,

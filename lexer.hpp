@@ -159,6 +159,7 @@ inline dara::combinator::Rule<std::string> Function = keyword("fn");
 inline dara::combinator::Rule<std::string> Static = keyword("static");
 inline dara::combinator::Rule<std::string> Break = keyword("break");
 inline dara::combinator::Rule<std::string> Continue = keyword("continue");
+inline dara::combinator::Rule<std::string> Enum = keyword("enum");
 
 inline dara::combinator::Rule<char> Semicolon = sym(';');
 inline dara::combinator::Rule<std::string> True = keyword("true");
