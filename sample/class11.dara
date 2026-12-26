@@ -1,0 +1,100 @@
+// =========================================================
+// 1. 基本クラス：let フィールド宣言・デフォルト値・コンストラクタオーバーロード
+// =========================================================
+class Person {
+    let name;
+    let age = 20;          // デフォルト初期値（リテラル）
+    let hobbies = [];      // デフォルト初期値（配列：インスタンスごとに独立して生成される）
+
+    // [Overload 1] 1引数コンストラクタ（age はデフォルトの 20 が使われる）
+    fn Person(name) {
+        this.name = name;
+    }
+
+    // [Overload 2] 2引数コンストラクタ（age を上書き）
+    fn Person(name, age) {
+        this.name = name;
+        this.age = age;
+    }
+
+    // [Overload 3] 3引数コンストラクタ（初期ホビーも1つ追加）
+    fn Person(name, age, first_hobby) {
+        this.name = name;
+        this.age = age;
+        this.hobbies.push(first_hobby);
+    }
+
+    // 通常メソッド
+    fn birthday() {
+        this.age += 1; // CompoundSetStmt の動作確認
+    }
+
+    fn info() {
+        print(this.name + " (" + this.age + ") hobbies: " + this.hobbies);
+    }
+
+    // Static メソッド（ファクトリ）
+    static fn anonymous() {
+        return Person("Anonymous");
+    }
+}
+
+print("--- 1. Constructor Overloading & Default Fields ---");
+let p1 = Person("Alice");
+let p2 = Person("Bob", 35);
+let p3 = Person("Charlie", 28, "Tennis");
+
+p1.info(); // Alice (20) hobbies: []
+p2.info(); // Bob (35) hobbies: []
+p3.info(); // Charlie (28) hobbies: [Tennis]
+
+print("--- 2. Mutable Default Initializer Isolation ---");
+// p1 の hobbies に追加しても p2 の hobbies が汚染されないことを確認
+p1.hobbies.push("Reading");
+p1.birthday();
+p1.info(); // Alice (21) hobbies: [Reading]
+p2.info(); // Bob (35) hobbies: []
+
+print("--- 3. Static Method ---");
+let anon = Person.anonymous();
+anon.info(); // Anonymous (20) hobbies: []
+
+
+// =========================================================
+// 2. 継承 (extends) と Mixin (with) でのフィールド引き継ぎ
+// =========================================================
+class Auditable {
+    let tag = "verified";
+
+    fn badge() {
+        return "[" + this.tag + "]";
+    }
+}
+
+class Doctor extends Person with Auditable {
+    let department = "Internal Medicine";
+
+    // 1引数: 親の age(20), Mixin の tag("verified"), 自身の department がすべてデフォルト初期化される
+    fn Doctor(name) {
+        this.name = name;
+    }
+
+    // 3引数オーバーロード
+    fn Doctor(name, age, department) {
+        this.name = name;
+        this.age = age;
+        this.department = department;
+    }
+
+    fn profile() {
+        print(this.badge() + " Dr. " + this.name + " (" + this.age + ") - " + this.department);
+    }
+}
+
+print("--- 4. Inheritance & Mixin Fields ---");
+let d1 = Doctor("Sato");
+let d2 = Doctor("Suzuki", 42, "Gastroenterology");
+
+d1.profile(); // [verified] Dr. Sato (20) - Internal Medicine
+d2.tag = "chief";
+d2.profile(); // [chief] Dr. Suzuki (42) - Gastroenterology

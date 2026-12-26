@@ -1,0 +1,6 @@
+// 期待: cannot access member 'foo' in match pattern
+let n = 10;
+let a = match 1 {
+    | n.foo -> 1
+    | _ -> 0
+};

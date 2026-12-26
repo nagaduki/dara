@@ -1,0 +1,25 @@
+class Person {
+		let name; // field "name"
+		let age;  // age "age" 
+
+		fn Person (name, age) {
+        this.name = name;
+        this.age = age;
+    }
+
+		fn Person (name, age, sex) {
+        this.name = name;
+        this.age = age;
+				this.sex = sex // <- error
+    }
+
+
+    fn info() {
+        print this.name + " is " + this.age + " years old.";
+    }
+}
+
+let p = Person("Alice", 25);
+p.info();
+
+let q = Person("Alice", 25, "female"); // <- error

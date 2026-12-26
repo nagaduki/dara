@@ -1,0 +1,34 @@
+// sample/enum01.dara
+enum Status {
+    Pending,
+    Running,
+    Done,
+}
+
+enum Color {
+    Red,
+    Green,
+    Blue
+}
+
+fn check(label, cond) {
+    if (cond) {
+        print "[PASS] " + label;
+    } else {
+        print "[FAIL] " + label;
+    }
+}
+
+let s = Status.Pending;
+let c = Color.Red;
+
+check("same enum member ==", s == Status.Pending);
+check("same enum member ===", s === Status.Pending);
+check("different member !=", s != Status.Done);
+check("different enum types ==", !(s == c));
+check("different enum types !=", s != c);
+check("is own enum type", s is Status);
+check("is other enum type", !(s is Color));
+check("name property", s.name == "Pending");
+check("ordinal property", Status.Done.ordinal == 2);
+print s;  // Status.Pending

@@ -1,0 +1,32 @@
+class Person {
+    let name = "";
+    let count = 0;
+
+    fn Person() {
+        this.name = "test";
+        this.count = 10;
+        print "hello";
+    }
+
+	  let add = fn (a, b) { return a+b; };
+    let hello = fn () {
+        //print this.name;
+        print "ABC";
+    };
+}
+
+let p = Person();
+p.hello(); // "test"
+
+// クラス外で定義した関数の中で this を使う！
+fn hello2() {
+		breakpoint();
+    this.count += 5;
+    print "new hello: " + this.name + " (count=" + this.count + ")";
+}
+
+// メソッドの動的アップデート（代入時に p が this としてバインドされる）
+p.hello = hello2;
+breakpoint();
+p.hello(); // "new hello: test (count=15)"
+p.hello(); // "new hello: test (count=20)"

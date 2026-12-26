@@ -1,0 +1,199 @@
+// =========================================================================
+// Shared String (std::shared_ptr<const std::pmr::string>) & PMR 統合テスト
+// =========================================================================
+
+let long_a = "VeryLongSharedStringAlpha_0123456789_PMR";
+let long_b = "VeryLongSharedStringBeta__9876543210_PMR";
+let long_a_copy = "VeryLongSharedStringAlpha_" + "0123456789_PMR";
+
+// -------------------------------------------------------------------------
+// 1. 文字列演算・値比較 (interpreter_expr.cpp / value.cpp)
+// -------------------------------------------------------------------------
+assert(long_a == long_a_copy, "String == must compare value, not pointer");
+assert(long_a != long_b, "String != failed");
+assert((long_a == 123) == false, "String == int must be false");
+assert((long_a != 123) == true, "String != int must be true");
+
+let concat_num_r = long_a + 42;
+let concat_num_l = 42 + long_a;
+let concat_dbl_r = "Version_" + 2.5;
+let concat_dbl_l = 3.5 + "_Version";
+let concat_bool  = long_a + true;
+
+assert(concat_num_r == "VeryLongSharedStringAlpha_0123456789_PMR42", "String + int failed");
+assert(concat_num_l == "42VeryLongSharedStringAlpha_0123456789_PMR", "int + String failed");
+assert(concat_dbl_r == "Version_2.5", "String + double failed");
+assert(concat_dbl_l == "3.5_Version", "double + String failed");
+assert(concat_bool == "VeryLongSharedStringAlpha_0123456789_PMRtrue", "String + bool failed");
+
+// -------------------------------------------------------------------------
+// 2. String メソッド (string.cpp)
+// -------------------------------------------------------------------------
+assert(len(long_a) == 40, "len(String) failed");
+assert(type(long_a) == "String", "type(String) failed");
+
+assert(long_a.contains("SharedStringAlpha"), "String.contains true case failed");
+assert(long_a.contains("NotExistingSubstring_XYZ") == false, "String.contains false case failed");
+assert(long_a.starts_with("VeryLongShared"), "String.starts_with failed");
+assert(long_a.ends_with("0123456789_PMR"), "String.ends_with failed");
+
+assert(long_a.substring(0, 8) == "VeryLong", "String.substring failed");
+assert(long_a.substring(999, 5) == "", "String.substring out-of-range must return empty string");
+
+let spaced = "   VeryLongTrimTargetString_0123456789   ";
+assert(spaced.trim() == "VeryLongTrimTargetString_0123456789", "String.trim failed");
+assert("AbCdEfGhIjKlMnOpQrStUvWxYz_012345".to_upper() == "ABCDEFGHIJKLMNOPQRSTUVWXYZ_012345", "String.to_upper failed");
+assert("AbCdEfGhIjKlMnOpQrStUvWxYz_012345".to_lower() == "abcdefghijklmnopqrstuvwxyz_012345", "String.to_lower failed");
+
+let csv = "VeryLongTokenOne_111111,VeryLongTokenTwo_222222,VeryLongTokenThree_333";
+let parts = csv.split(",");
+assert(len(parts) == 3, "String.split length failed");
+assert(parts[0] == "VeryLongTokenOne_111111", "String.split[0] failed");
+assert(parts[1] == "VeryLongTokenTwo_222222", "String.split[1] failed");
+assert(parts[2] == "VeryLongTokenThree_333", "String.split[2] failed");
+
+// -------------------------------------------------------------------------
+// 3. Array.join / 文字列要素の比較・clone (array.cpp)
+// -------------------------------------------------------------------------
+let joined = parts.join(" | ");
+assert(
+    joined == "VeryLongTokenOne_111111 | VeryLongTokenTwo_222222 | VeryLongTokenThree_333",
+    "Array.join with delimiter failed"
+);
+assert(parts.join() == "VeryLongTokenOne_111111VeryLongTokenTwo_222222VeryLongTokenThree_333", "Array.join without delimiter failed");
+assert(parts.contains("VeryLongTokenTwo_" + "222222"), "Array.contains string value equality failed");
+assert(parts.index("VeryLongTokenThree_" + "333") == 2, "Array.index string value equality failed");
+
+let parts_cloned = parts.clone();
+parts_cloned.push("VeryLongExtraToken_44444444444444");
+assert(len(parts) == 3, "Array.clone must keep original untouched");
+assert(len(parts_cloned) == 4, "Array.clone push failed");
+
+// -------------------------------------------------------------------------
+// 4. Map キー検索・keys / entries / clone (map.cpp / interpreter_expr.cpp)
+// -------------------------------------------------------------------------
+let key1 = "VeryLongMapKeyOne_0123456789_PMR";
+let key2 = "VeryLongMapKeyTwo_9876543210_PMR";
+let lookup_key1 = "VeryLongMapKeyOne_" + "0123456789_PMR";
+
+let m = {
+    "VeryLongMapKeyOne_0123456789_PMR": long_a,
+    "VeryLongMapKeyTwo_9876543210_PMR": long_b
+};
+
+assert(len(m) == 2, "len(Map) failed");
+assert(type(m) == "Map", "type(Map) failed");
+assert(m[lookup_key1] == long_a, "Map index lookup with newly constructed string failed");
+assert(m.has(lookup_key1), "Map.has true case failed");
+assert(m.has("VeryLongMissingKey_0123456789_PMR") == false, "Map.has false case failed");
+assert(m.get(lookup_key1, "fallback") == long_a, "Map.get hit failed");
+assert(m.get("VeryLongMissingKey_0123456789_PMR", "fallback_long_default_string_012345") == "fallback_long_default_string_012345", "Map.get default failed");
+
+let keys = m.keys();
+assert(len(keys) == 2, "Map.keys length failed");
+assert(keys.contains(key1), "Map.keys missing key1");
+assert(keys.contains(key2), "Map.keys missing key2");
+
+let entries = m.entries();
+assert(len(entries) == 2, "Map.entries length failed");
+
+let m_clone = m.clone();
+m_clone.clear();
+assert(len(m) == 2, "Map.clone must keep original intact");
+assert(len(m_clone) == 0, "Map.clear failed");
+
+// -------------------------------------------------------------------------
+// 5. Builtin 関数群: type / props / id / date / time / now (builtin.cpp)
+// -------------------------------------------------------------------------
+class VeryLongSharedStringTestClass {
+    let very_long_string_field_name_for_pmr = "";
+
+    fn VeryLongSharedStringTestClass(v) {
+        this.very_long_string_field_name_for_pmr = v;
+    }
+
+    fn very_long_getter_method_name_for_pmr() {
+        return this.very_long_string_field_name_for_pmr;
+    }
+}
+
+let obj = VeryLongSharedStringTestClass(long_a);
+assert(type(123) == "Integer", "type(int) failed");
+assert(type(1.5) == "Double", "type(double) failed");
+assert(type(true) == "Bool", "type(bool) failed");
+assert(type(parts) == "Array", "type(Array) failed");
+assert(type(VeryLongSharedStringTestClass) == "Class", "type(Class) failed");
+assert(type(obj) == "VeryLongSharedStringTestClass", "type(Instance) failed");
+assert(obj.very_long_getter_method_name_for_pmr() == long_a, "Instance string field roundtrip failed");
+
+let prop_list = props(obj);
+assert(prop_list.contains("very_long_string_field_name_for_pmr"), "props() missing field");
+assert(prop_list.contains("very_long_getter_method_name_for_pmr"), "props() missing method");
+
+assert(id(123) == "not a reference type", "id(int) failed");
+assert(len(id(obj)) > 0, "id(Instance) failed");
+assert(len(date()) == 10, "date() format length failed");
+assert(len(time()) == 8, "time() format length failed");
+assert(len(now()) == 19, "now() format length failed");
+
+// -------------------------------------------------------------------------
+// 6. IO 読み書き (io.cpp)
+// -------------------------------------------------------------------------
+let io_path = "/tmp/dara_shared_string_io_test.txt";
+let line1 = "FirstVeryLongLineWrittenThroughSharedString_0123456789";
+let line2 = "SecondVeryLongLineWrittenThroughSharedString_9876543210";
+
+let wf = IO.open(io_path, "w");
+let written = wf.write(line1 + "\n" + line2 + "\n");
+assert(written == len(line1) + len(line2) + 2, "IO.write byte count failed");
+assert(wf.close() == true, "IO.close (write) failed");
+
+let rf = IO.open(io_path, "r");
+assert(rf.read("l") == line1, "IO.read('l') line1 failed");
+assert(rf.read("a") == line2 + "\n", "IO.read('a') remaining failed");
+assert(rf.close() == true, "IO.close (read) failed");
+
+// -------------------------------------------------------------------------
+// 7. Match 文字列リテラルパターン (interpreter_pattern.cpp)
+//    ※ もし match の矢印記号など構文が異なる場合はここを調整してください
+// -------------------------------------------------------------------------
+let match_res = match (long_a_copy) {
+    "VeryLongSharedStringBeta__9876543210_PMR" -> 1,
+    "VeryLongSharedStringAlpha_0123456789_PMR" -> 2,
+    _ => 0
+};
+assert(match_res == 2, "match literal string pattern failed");
+
+// -------------------------------------------------------------------------
+// 8. 負荷 & 循環参照リーク検証 (ASan / LSan)
+// -------------------------------------------------------------------------
+class CycleHolderForSharedStringPmr {
+    let payload = "";
+    let self_ref = nil;
+    let closure_ref = nil;
+
+    fn CycleHolderForSharedStringPmr(p) {
+        this.payload = p;
+    }
+
+    fn make_cycle() {
+        let me = this;
+        this.self_ref = me;
+        this.closure_ref = fn() {
+            return me.payload + "_CapturedLongSuffix_0123456789";
+        };
+    }
+}
+
+let i = 0;
+while (i < 50) {
+    let s = "LoopStringPrefix_0123456789_" + i + "_Suffix_9876543210";
+    let holder = CycleHolderForSharedStringPmr(s);
+    holder.make_cycle();
+    let arr_tmp = [s, holder.payload, s.to_upper()];
+    let joined_tmp = arr_tmp.join("::");
+    assert(joined_tmp.contains("LOOPSTRINGPREFIX_0123456789_"), "Loop join/to_upper failed");
+    i = i + 1;
+}
+
+print "ALL SHARED STRING TESTS PASSED";

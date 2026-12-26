@@ -91,6 +91,7 @@ class LambdaCallable : public Callable {
 	std::string to_string() const override { return "<native bound method>"; }
 };
 
+/*
 class OverloadedFunction : public Callable {
    private:
 	std::string name;
@@ -118,9 +119,10 @@ class OverloadedFunction : public Callable {
 
 	std::string to_string() const override { return "<Fn " + name + ">"; }
 };
+*/
 
-
-
-
+dara::ast::Result<dara::backend::Value> invoke_callable(
+    Interpreter& interpreter, const Value& callee,
+    const std::vector<Value>& arguments, const dara::core::Span& span);
 
 }  // namespace dara::backend

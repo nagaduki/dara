@@ -1,14 +1,17 @@
+/* string.hpp */
 #pragma once
 #include <chrono>
+#include <memory>
 #include <set>
+#include <utility>
 
 #include "callable.hpp"
 #include "class.hpp"
 #include "error.hpp"
 #include "instance.hpp"
 #include "srell.hpp"
-#include "value.hpp"
 #include "tuple.hpp"
+#include "value.hpp"
 
 namespace dara::backend {
 
@@ -121,13 +124,16 @@ constexpr FullKanaEntry HALF_TO_FULL_KANA[63] = {
 
 // dispatcher
 std::expected<Value, dara::error::InterpreterError> get_string_property(
-    Interpreter& interpreter, const String& str,
+    // Interpreter& interpreter, const String& str,
+    Interpreter& interpreter, std::shared_ptr<const String> str,
     const dara::ast::Identifier& name);
 
 // string
 class BuiltinStringContains : public Callable {
    public:
-	BuiltinStringContains(String str) : str(std::move(str)) {}
+	// BuiltinStringContains(String str) : str(std::move(str)) {}
+	BuiltinStringContains(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -136,14 +142,17 @@ class BuiltinStringContains : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 	// bool check_inheritance(std::shared_ptr<dara::backend::Class> current,
 	// std::shared_ptr<dara::backend::Class> target);
 };
 
 class BuiltinStringLength : public Callable {
    public:
-	BuiltinStringLength(String str) : str(std::move(str)) {}
+	// BuiltinStringLength(String str) : str(std::move(str)) {}
+	BuiltinStringLength(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 0; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -152,12 +161,17 @@ class BuiltinStringLength : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringStartsWith : public Callable {
    public:
-	BuiltinStringStartsWith(String str) : str(std::move(str)) {}
+	// BuiltinStringStartsWith(String str) : str(std::move(str)) {}
+	BuiltinStringStartsWith(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
+	// BuiltinStringStartsWith(std::shared_ptr<const String> str) :
+	// str(std::move(str))// {}
 	size_t arity() const override { return 1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -166,12 +180,14 @@ class BuiltinStringStartsWith : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringEndsWith : public Callable {
    public:
-	BuiltinStringEndsWith(String str) : str(std::move(str)) {}
+	BuiltinStringEndsWith(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -180,13 +196,15 @@ class BuiltinStringEndsWith : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 // BuiltinStringSubstring in builtinn.hpp
 class BuiltinStringSubstring : public Callable {
    public:
-	BuiltinStringSubstring(String str) : str(std::move(str)) {}
+	BuiltinStringSubstring(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return -1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -195,13 +213,16 @@ class BuiltinStringSubstring : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 // BuiltinStringSubstring in builtinn.hpp
 class BuiltinStringSplit : public Callable {
    public:
-	BuiltinStringSplit(String str) : str(std::move(str)) {}
+	// BuiltinStringSplit(String str) : str(std::move(str)) {}
+	BuiltinStringSplit(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -210,13 +231,16 @@ class BuiltinStringSplit : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 // BuiltinStringSubstring in builtinn.hpp
 class BuiltinStringChars : public Callable {
    public:
-	BuiltinStringChars(String str) : str(std::move(str)) {}
+	// BuiltinStringChars(String str) : str(std::move(str)) {}
+	BuiltinStringChars(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 0; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -225,24 +249,31 @@ class BuiltinStringChars : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringTrim : public Callable {
    public:
-	BuiltinStringTrim(String str) : str(std::move(str)) {}
+	// BuiltinStringTrim(String str) : str(std::move(str)) {}
+
+	BuiltinStringTrim(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 0; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
 	std::string to_string() const override { return "<native fn string_trim>"; }
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringToUpper : public Callable {
    public:
-	BuiltinStringToUpper(String str) : str(std::move(str)) {}
+	// BuiltinStringToUpper(String str) : str(std::move(str)) {}
+	BuiltinStringToUpper(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 0; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -251,12 +282,15 @@ class BuiltinStringToUpper : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringToLower : public Callable {
    public:
-	BuiltinStringToLower(String str) : str(std::move(str)) {}
+	// BuiltinStringToLower(String str) : str(std::move(str)) {}
+	BuiltinStringToLower(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 0; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -265,12 +299,15 @@ class BuiltinStringToLower : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringToHalfwidth : public Callable {
    public:
-	BuiltinStringToHalfwidth(String str) : str(std::move(str)) {}
+	// BuiltinStringToHalfwidth(String str) : str(std::move(str)) {}
+	BuiltinStringToHalfwidth(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 0; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -279,12 +316,15 @@ class BuiltinStringToHalfwidth : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringToFullwidth : public Callable {
    public:
-	BuiltinStringToFullwidth(String str) : str(std::move(str)) {}
+	// BuiltinStringToFullwidth(String str) : str(std::move(str)) {}
+	BuiltinStringToFullwidth(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 0; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -293,12 +333,15 @@ class BuiltinStringToFullwidth : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringReplace : public Callable {
    public:
-	BuiltinStringReplace(String str) : str(std::move(str)) {}
+	// BuiltinStringReplace(String str) : str(std::move(str)) {}
+	BuiltinStringReplace(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 2; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -307,12 +350,15 @@ class BuiltinStringReplace : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringIndexOf : public Callable {
    public:
-	BuiltinStringIndexOf(String str) : str(std::move(str)) {}
+	// BuiltinStringIndexOf(String str) : str(std::move(str)) {}
+	BuiltinStringIndexOf(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -321,12 +367,15 @@ class BuiltinStringIndexOf : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringReplaceRegex : public Callable {
    public:
-	BuiltinStringReplaceRegex(String str) : str(std::move(str)) {}
+	// BuiltinStringReplaceRegex(String str) : str(std::move(str)) {}
+	BuiltinStringReplaceRegex(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 2; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -335,12 +384,15 @@ class BuiltinStringReplaceRegex : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringMatches : public Callable {
    public:
-	BuiltinStringMatches(String str) : str(std::move(str)) {}
+	// BuiltinStringMatches(String str) : str(std::move(str)) {}
+	BuiltinStringMatches(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -349,12 +401,15 @@ class BuiltinStringMatches : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringSplitRegex : public Callable {
    public:
-	BuiltinStringSplitRegex(String str) : str(std::move(str)) {}
+	// BuiltinStringSplitRegex(String str) : str(std::move(str)) {}
+	BuiltinStringSplitRegex(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -363,28 +418,31 @@ class BuiltinStringSplitRegex : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
-
+/*
 class _BuiltinStringMatchAll : public Callable {
    public:
-	_BuiltinStringMatchAll(String str) : str(std::move(str)) {}
-	size_t arity() const override { return -1; }
-	std::expected<Value, dara::error::InterpreterError> call(
-	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
-	std::string to_string() const override {
-		return "<native fn string_match_all>";
-	}
+    _BuiltinStringMatchAll(String str) : str(std::move(str)) {}
+    size_t arity() const override { return -1; }
+    std::expected<Value, dara::error::InterpreterError> call(
+        Interpreter& interpreter, const std::vector<Value>& arguments) override;
+    std::string to_string() const override {
+        return "<native fn string_match_all>";
+    }
 
    private:
-	String str;
+    String str;
 };
-
+*/
 
 class BuiltinStringMatchAll : public Callable {
    public:
-	BuiltinStringMatchAll(String str) : str(std::move(str)) {}
+	// BuiltinStringMatchAll(String str) : str(std::move(str)) {}
+	BuiltinStringMatchAll(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -393,12 +451,15 @@ class BuiltinStringMatchAll : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
 
 class BuiltinStringSplitOnce : public Callable {
    public:
-	BuiltinStringSplitOnce(String str) : str(std::move(str)) {}
+	// BuiltinStringSplitOnce(String str) : str(std::move(str)) {}
+	BuiltinStringSplitOnce(std::shared_ptr<const String> str)
+	    : str(std::move(str)) {}
 	size_t arity() const override { return 1; }
 	std::expected<Value, dara::error::InterpreterError> call(
 	    Interpreter& interpreter, const std::vector<Value>& arguments) override;
@@ -407,9 +468,8 @@ class BuiltinStringSplitOnce : public Callable {
 	}
 
    private:
-	String str;
+	// String str;
+	std::shared_ptr<const String> str;
 };
-
-
 
 }  // namespace dara::backend

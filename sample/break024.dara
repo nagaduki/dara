@@ -1,0 +1,9 @@
+// パースを通過し、実行時に先のバグ（関数境界の突破・クラッシュ）が再発する
+let escaped = fn() {};
+while (true) {
+    escaped = fn() {
+        break;
+    };
+    break;
+}
+escaped(); // ループ外で実行され BreakException で std::terminate()

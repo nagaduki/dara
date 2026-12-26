@@ -1,0 +1,13 @@
+
+print "=== 8. 同値比較 (==, !=) とネストされたタプル比較 ===";
+// ポインタ（アドレス）ではなく、中身の要素ごとに再帰的な値比較が行われることを確認する
+let t1 = (1, ("a", "b"), [10, 20]);
+let t2 = (1, ("a", "b"), [10, 20]);
+let t3 = (1, ("a", "X"), [10, 20]);
+
+print t1 == t2;  // Expected: true
+print t1 != t2;  // Expected: false
+print t1 == t3;  // Expected: false
+print t1 != t3;  // Expected: true
+
+

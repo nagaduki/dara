@@ -1,10 +1,17 @@
 /* value.cpp */
 // #pragma once
+#include <format>
+#include <functional>
 #include <memory>
 #include <memory_resource>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
 #include <variant>
+#include <vector>
 
 #include "callable.hpp"
 // #include "lexer.hpp"
@@ -47,8 +54,14 @@ std::string to_string(const Value& val) {
 		        // return std::to_string(v);
 	        },
 	        //[](const std::string& v) { return v; },
-	        [](const String& v) -> std::string {
-		        return "\"" + std::string(v.c_str()) + "\"";
+	        //[](const String& v) -> std::string {
+	        //    return "\"" + std::string(v.c_str()) + "\"";
+	        //},
+	        [](const std::shared_ptr<const String>& v) -> std::string {
+		        if (!v) {
+			        return "\"\"";
+		        }
+		        return std::format("\"{}\"", std::string_view(*v));
 	        },
 	        [](char v) { return std::string(1, v); },
 	        [](bool v) {
@@ -102,6 +115,9 @@ std::string to_string(const Value& val) {
 	        */
 	        [](const std::shared_ptr<dara::backend::Array>& arr)
 	            -> std::string {
+		        if (!arr) {
+			        return "[]";
+		        }
 		        std::string res = "[";
 		        // std::vector<Value> vec =
 		        // std::get<std::vector<Value>>(arr);
@@ -151,8 +167,10 @@ std::string to_string(const Value& val) {
 			        if (!first) {
 				        res += ", ";
 			        }
-			        res += "\"" + key + "\": ";
-			        res += dara::backend::to_string(value);
+			        // res += "\"" + key + "\": ";
+			        // res += dara::backend::to_string(value);
+			        res += std::format("\"{}\": {}", std::string_view(key),
+			                           dara::backend::to_string(value));
 			        //"\"" + key + "\": " + std::to_string(value);
 			        first = false;
 		        }
@@ -190,7 +208,10 @@ std::string to_string(const Value& val) {
 			        return "<null instance>";
 		        }
 		        auto cls = inst->get_class();
-		        return "<instance of " + (cls ? cls->name : "anonymous") + ">";
+		        // return "<instance of " + (cls ? cls->name : "anonymous") +
+		        // ">";
+		        return std::format("<instance of {}>",
+		                           cls ? cls->name_view() : "anonymous");
 	        },
 	        [](const std::shared_ptr<dara::backend::EnumDef>& enum_def)
 	            -> std::string {
@@ -204,53 +225,57 @@ std::string to_string(const Value& val) {
 		        if (!enum_val) {
 			        return "<null enum value>";
 		        }
-		        if (!enum_val->def) {
+		        if (enum_val->def) {
 			        return enum_val->def->name + "." + enum_val->name;
 		        }
-                return enum_val->name;
+		        return enum_val->name;
 	        },
 
 	        [](const auto&) { return std::string("unknown"); }}
+	    // namespace dara::backend
 	    // namespace dara::backend
 	    // namespace dara::backend
 	    ,
 	    val.data);
 }
 
+/*
 Value Value::_clone(allocator_type alloc) const {
-	if (auto* arr_ptr = std::get_if<std::shared_ptr<Array>>(&this->data)) {
-		// auto cloned_array = std::allocate_shared<Array>(alloc,
-		// alloc);
-		auto cloned_array = std::allocate_shared<Array>(alloc);
+    if (auto* arr_ptr = std::get_if<std::shared_ptr<Array>>(&this->data)) {
+        // auto cloned_array = std::allocate_shared<Array>(alloc,
+        // alloc);
+        auto cloned_array = std::allocate_shared<Array>(alloc);
 
-		for (const auto& elem : **arr_ptr) {
-			cloned_array->push_back(elem.clone(alloc));
-		}
-		return Value{.data = cloned_array};
-	}
-	if (auto* arr_map = std::get_if<std::shared_ptr<Map>>(&this->data)) {
-		//
-		auto cloned_map = std::allocate_shared<Map>(alloc);
+        for (const auto& elem : **arr_ptr) {
+            cloned_array->push_back(elem.clone(alloc));
+        }
+        return Value{.data = cloned_array};
+    }
+    if (auto* arr_map = std::get_if<std::shared_ptr<Map>>(&this->data)) {
+        //
+        auto cloned_map = std::allocate_shared<Map>(alloc);
 
-		// for (const auto& elem : **arr_map) {
-		for (const auto& [key, value] : **arr_map) {
-			// cloned_map->push_back(elem.clone(alloc));
-			String cloned_key(key.c_str(), alloc);
-			// Value self_val{.data = this->value};
+        // for (const auto& elem : **arr_map) {
+        for (const auto& [key, value] : **arr_map) {
+            // cloned_map->push_back(elem.clone(alloc));
+            String cloned_key(key.c_str(), alloc);
+            // Value self_val{.data = this->value};
 
-			// return value.clone(alloc);
-			// cloned_map[std::move(cloned_key)] =
-			// std::move(value.clone(alloc));
-			Value cloned_val = value.clone(alloc);
-			(*cloned_map)[std::move(cloned_key)] = std::move(cloned_val);
-		}
-		return Value{.data = cloned_map};
-	}
+            // return value.clone(alloc);
+            // cloned_map[std::move(cloned_key)] =
+            // std::move(value.clone(alloc));
+            Value cloned_val = value.clone(alloc);
+            (*cloned_map)[std::move(cloned_key)] = std::move(cloned_val);
+        }
+        return Value{.data = cloned_map};
+    }
 
-	return *this;
+    return *this;
 }
+*/
 
-Value Value::clone(allocator_type alloc) const {
+// Value Value::clone(allocator_type alloc) const {
+Value Value::clone(Allocator alloc) const {
 	return std::visit(
 	    overloaded{
 	        [&alloc](const std::shared_ptr<Tuple>& tup) -> Value {
@@ -274,7 +299,7 @@ Value Value::clone(allocator_type alloc) const {
 		        // auto cloned_array =
 		        // std::allocate_shared<Array>(alloc, alloc);
 		        for (const auto& elem : *arr) {
-			        cloned_elements.push_back(elem.clone(alloc));  //(***)
+			        cloned_elements.push_back(elem.clone(alloc));
 		        }
 		        return Value{.data = std::allocate_shared<Array>(
 		                         alloc, std::move(cloned_elements))};
@@ -288,13 +313,17 @@ Value Value::clone(allocator_type alloc) const {
 		        // auto cloned_array =
 		        // std::allocate_shared<Array>(alloc, alloc);
 		        for (const auto& [key, value] : *map) {
-			        String cloned_key(key.c_str(), alloc);
-			        Value cloned_val = value.clone(alloc);
-			        // cloned_elements->push_back(elem.clone(alloc));
-			        cloned_elements[std::move(cloned_key)] =
-			            std::move(cloned_val);
+			        // String cloned_key(key.c_str(), alloc);
+			        // Value cloned_val = value.clone(alloc);
+			        //  cloned_elements->push_back(elem.clone(alloc));
+			        // cloned_elements[std::move(cloned_key)] =
+			        //     std::move(cloned_val);
+
+			        cloned_elements.emplace(
+			            String(std::string_view(key), alloc),
+			            value.clone(alloc));
 		        }
-		        return Value{.data = std::allocate_shared<Map>(  //(*****)
+		        return Value{.data = std::allocate_shared<Map>(
 		                         alloc, std::move(cloned_elements))};
 	        },
 	        [this](const auto&) -> Value { return *this; }},

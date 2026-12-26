@@ -1,0 +1,37 @@
+// --- 1. Mixin の定義（状態を持たない純粋な振る舞い） ---
+class Swimmer {
+    fn swim() {
+        print this.name + " is swimming in the pond!";
+    }
+}
+
+class Flyer {
+    fn fly() {
+        print this.name + " is flying in the sky!";
+    }
+}
+
+class Animal {
+    fn Animal(name) {
+        this.name = name;
+    }
+}
+
+
+class Duck extends Animal with Swimmer, Flyer {
+    
+    fn Duck(name, color) {
+        this.name = name;
+        this.color = color;
+    }
+
+    static fn create_mallard() {
+        return Duck("Mallard", "Green"); 
+    }
+
+    fn quack() {
+        print this.color + " duck " + this.name + " says: Quack!";
+    }
+}
+
+

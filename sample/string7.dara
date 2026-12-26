@@ -1,0 +1,5 @@
+let s = "こんにちは世界";
+
+print(s.length());          // 7
+//print(s.substring(0, 5));   // "こんにちは" (2引数: 0文字目から5文字分)
+print(s.substring(5));      // "世界"       (1引数: 5文字目から最後まで)

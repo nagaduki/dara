@@ -2,12 +2,12 @@
 
 #include <string>
 
-//#include "ast.hpp"
+// #include "ast.hpp"
 #include "operator.hpp"
-//#include "lexer.hpp"
+// #include "lexer.hpp"
 #include "printer.hpp"
 
-//using namespace dara::lexer;
+// using namespace dara::lexer;
 using namespace dara::core;
 using namespace dara::ast;
 
@@ -32,160 +32,166 @@ std::string StringPrinter::print(const Decl* decl) {
 
 std::string StringPrinter::visit_expr(const Expr* expr) {
 	return std::visit(
-	    overloaded{[](const IntExpr& expr) {
-		               return std::format("{}", expr.value);
-	               },
-	               [](const DoubleExpr& expr) {
-		               return std::format("{}", expr.value);
-	               },
+	    overloaded{
+	        [](const IntExpr& expr) { return std::format("{}", expr.value); },
+	        [](const DoubleExpr& expr) {
+		        return std::format("{}", expr.value);
+	        },
 
-	               [](const StringExpr& expr) {
-		               return std::format("{}", expr.value);
-	               },
-	               [](const CharExpr& expr) {
-		               return std::format("'{}'", expr.value);
-	               },
-	               [](const VarExpr& expr) {  //(*)
-		               // return this->visit_stmt(vd.initializer.get());
-		               return std::format("\"{}\"", expr.name.lexeme);  //(*)
-	               },
-	               [](const BoolExpr& expr) {  //(*)
-		               // return this->visit_stmt(vd.initializer.get());
-		               return std::format("\"{}\"", expr.value);  //(*)
-	               },
-	               [this](const CallExpr& expr) -> std::string {
-		               // dummy
-		               return "CallExpr";
-	               },
-	               [this](const ArrayExpr& expr) -> std::string {
-		               // dummy
-		               return "ArrayExpr";
-	               },
-	               [this](const TupleExpr& expr) -> std::string {
-		               // dummy
-		               return "TupleExpr";
-	               },
-	               [this](const MapExpr& expr) -> std::string {
-		               // dummy
-		               return "MapExpr";
-	               },
+	        [](const StringExpr& expr) {
+		        return std::format("{}", expr.value);
+	        },
+	        [](const CharExpr& expr) {
+		        return std::format("'{}'", expr.value);
+	        },
+	        [](const VarExpr& expr) {  //(*)
+		        // return this->visit_stmt(vd.initializer.get());
+		        return std::format("\"{}\"", expr.name.lexeme);  //(*)
+	        },
+	        [](const BoolExpr& expr) {  //(*)
+		        // return this->visit_stmt(vd.initializer.get());
+		        return std::format("\"{}\"", expr.value);  //(*)
+	        },
+	        [](const NilExpr& expr) -> std::string {  //(*)
+		        // return this->visit_stmt(vd.initializer.get());
+		        return "nil";  //(*)
+	        },
+	        [this](const CallExpr& expr) -> std::string {
+		        // dummy
+		        return "CallExpr";
+	        },
+	        [this](const ArrayExpr& expr) -> std::string {
+		        // dummy
+		        return "ArrayExpr";
+	        },
+	        [this](const TupleExpr& expr) -> std::string {
+		        // dummy
+		        return "TupleExpr";
+	        },
+	        [this](const MapExpr& expr) -> std::string {
+		        // dummy
+		        return "MapExpr";
+	        },
+	        [this](const MatchExpr& expr) -> std::string {
+		        // dummy
+		        return "MathExpr";
+	        },
+	        [this](const IndexExpr& expr) -> std::string {
+		        // dummy
+		        return "IndexExpr";
+	        },
+	        [this](const GetExpr& expr) -> std::string {
+		        // dummy
+		        return "GetExpr";
+	        },
+	        [this](const ThisExpr& expr) -> std::string {
+		        // dummy
+		        return "ThisExpr";
+	        },
 
-	               [this](const IndexExpr& expr) -> std::string {
-		               // dummy
-		               return "IndexExpr";
-	               },
-	               [this](const GetExpr& expr) -> std::string {
-		               // dummy
-		               return "GetExpr";
-	               },
-	               [this](const ThisExpr& expr) -> std::string {
-		               // dummy
-		               return "ThisExpr";
-	               },
-
-	               [this](const FunctionExpr& e) -> std::string {
-		               return "FunctionExpr";
-	               },
-	               [this](const InfixOpExpr& expr) {
-		               std::string op_str;
-		               switch (expr.op) {
-			               case InfixOperator::Add:
-				               op_str = "+";
-				               break;
-			               case InfixOperator::Sub:
-				               op_str = "-";  //*
-				               break;         //**
-			               case InfixOperator::Mul:
-				               op_str = "*";
-				               break;
-			               case InfixOperator::Div:
-				               op_str = "/";
-				               break;
-			               case InfixOperator::Pow:
-				               op_str = "^";
-				               break;
-			               case InfixOperator::Assign:
-				               op_str = "=";
-				               break;
-			               case InfixOperator::Greater:
-				               op_str = ">";
-				               break;
-			               case InfixOperator::GreaterEqual:
-				               op_str = ">=";
-				               break;
-			               case InfixOperator::Less:
-				               op_str = "<";
-				               break;
-			               case InfixOperator::LessEqual:
-				               op_str = "<=";
-				               break;
-			               case InfixOperator::EqualEqual:
-				               op_str = "==";
-				               break;
-			               case InfixOperator::NotEqual:
-				               op_str = "!=";
-				               break;
-		               }
-		               return std::format("({} {} {})", op_str,
-		                                  visit_expr(expr.lhs.get()),
-		                                  visit_expr(expr.rhs.get()));
-	               },
-	               [this](const LogicalOpExpr& expr) {
-		               std::string op_str;
-		               switch (expr.op) {
-			               case LogicalOperator::And:
-				               op_str = "and";
-				               break;
-			               case LogicalOperator::Or:
-				               op_str = "or";
-				               break;
-		               }
-		               return std::format("({} {} {})", op_str,
-		                                  visit_expr(expr.lhs.get()),
-		                                  visit_expr(expr.rhs.get()));
-	               },
-	               [this](const PrefixOpExpr& expr) {
-		               std::string op_str;
-		               switch (expr.op) {
-			               case PrefixOperator::Pos:
-				               op_str = "+";
-				               break;
-			               case PrefixOperator::Neg:
-				               op_str = "-";
-				               break;
-			               case PrefixOperator::Not:
-				               op_str = "!";
-				               break;
-				               /*
-				              case PrefixOperator::Inc:
-				                  op_str = "++";
-				                  break;
-				              case PrefixOperator::Dec:
-				                  op_str = "--";
-				                  break;
-				               */
-		               }
-		               return std::format("({} {})", op_str,
-		                                  visit_expr(expr.rhs.get()));
-	               },
-	               [this](const PostfixOpExpr& expr) {
-		               std::string op_str;
-		               switch (expr.op) {
-				               /*
-				              case PostfixOperator::Inc:
-				                  op_str = "++";
-				                  break;
-				              case PostfixOperator::Dec:
-				                  op_str = "--";
-				                  break;
-				               */
-			               case PostfixOperator::Fac:
-				               op_str = "!";
-				               break;
-		               }
-		               return std::format("({} {})", op_str,
-		                                  visit_expr(expr.lhs.get()));
-	               }},
+	        [this](const FunctionExpr& e) -> std::string {
+		        return "FunctionExpr";
+	        },
+	        [this](const InfixOpExpr& expr) {
+		        std::string op_str;
+		        switch (expr.op) {
+			        case InfixOperator::Add:
+				        op_str = "+";
+				        break;
+			        case InfixOperator::Sub:
+				        op_str = "-";  //*
+				        break;         //**
+			        case InfixOperator::Mul:
+				        op_str = "*";
+				        break;
+			        case InfixOperator::Div:
+				        op_str = "/";
+				        break;
+			        case InfixOperator::Pow:
+				        op_str = "^";
+				        break;
+			        case InfixOperator::Assign:
+				        op_str = "=";
+				        break;
+			        case InfixOperator::Greater:
+				        op_str = ">";
+				        break;
+			        case InfixOperator::GreaterEqual:
+				        op_str = ">=";
+				        break;
+			        case InfixOperator::Less:
+				        op_str = "<";
+				        break;
+			        case InfixOperator::LessEqual:
+				        op_str = "<=";
+				        break;
+			        case InfixOperator::EqualEqual:
+				        op_str = "==";
+				        break;
+			        case InfixOperator::NotEqual:
+				        op_str = "!=";
+				        break;
+		        }
+		        return std::format("({} {} {})", op_str,
+		                           visit_expr(expr.lhs.get()),
+		                           visit_expr(expr.rhs.get()));
+	        },
+	        [this](const LogicalOpExpr& expr) {
+		        std::string op_str;
+		        switch (expr.op) {
+			        case LogicalOperator::And:
+				        op_str = "and";
+				        break;
+			        case LogicalOperator::Or:
+				        op_str = "or";
+				        break;
+		        }
+		        return std::format("({} {} {})", op_str,
+		                           visit_expr(expr.lhs.get()),
+		                           visit_expr(expr.rhs.get()));
+	        },
+	        [this](const PrefixOpExpr& expr) {
+		        std::string op_str;
+		        switch (expr.op) {
+			        case PrefixOperator::Pos:
+				        op_str = "+";
+				        break;
+			        case PrefixOperator::Neg:
+				        op_str = "-";
+				        break;
+			        case PrefixOperator::Not:
+				        op_str = "!";
+				        break;
+				        /*
+				       case PrefixOperator::Inc:
+				           op_str = "++";
+				           break;
+				       case PrefixOperator::Dec:
+				           op_str = "--";
+				           break;
+				        */
+		        }
+		        return std::format("({} {})", op_str,
+		                           visit_expr(expr.rhs.get()));
+	        },
+	        [this](const PostfixOpExpr& expr) {
+		        std::string op_str;
+		        switch (expr.op) {
+				        /*
+				       case PostfixOperator::Inc:
+				           op_str = "++";
+				           break;
+				       case PostfixOperator::Dec:
+				           op_str = "--";
+				           break;
+				        */
+			        case PostfixOperator::Fac:
+				        op_str = "!";
+				        break;
+		        }
+		        return std::format("({} {})", op_str,
+		                           visit_expr(expr.lhs.get()));
+	        }},
 	    expr->value);
 };
 

@@ -1,0 +1,40 @@
+// sample/debug01.dara
+let top_val = 100;
+
+fn helper(v) {
+    return v * 2;
+}
+
+fn inner(x) {
+    let doubled = helper(x);
+    breakpoint(); // [BP 2]
+    return doubled + 1;
+}
+
+fn outer(a) {
+    let b = inner(a);
+    breakpoint(); // [BP 3]
+    return b * 10;
+}
+
+fn step(k) {
+    breakpoint(); // [BP 4]
+    return countdown(k - 1);
+}
+
+fn countdown(n) {
+    return match n {
+        | 0 -> "done"
+        | k -> step(k)
+    };
+}
+
+print "start";
+breakpoint(); // [BP 1]
+
+let res = outer(5);
+print "outer result = " + res;
+
+let cd = countdown(2);
+print "countdown result = " + cd;
+print "finish";

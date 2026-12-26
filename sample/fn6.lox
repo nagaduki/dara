@@ -1,0 +1,27 @@
+let count = 0;
+
+
+fn make_counter() {
+	  //fn counter() {
+		let counter = fn () { 
+			count = count + 1;
+			return count;
+	};
+	return counter;
+}
+
+/*
+fn make_counter() {
+    let counter = fn () { 
+        count = count + 1;
+        return count; 
+    }; // 🌟 ここにセミコロンを追加！
+    
+    return counter;
+}
+*/
+
+// 実行してみましょう！
+let c = make_counter();
+print c(); // 1
+print c(); // 2

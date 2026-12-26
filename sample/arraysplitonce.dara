@@ -1,0 +1,80 @@
+// =========================================================
+// Dara Array::partition() & Array::split_once() 検証スクリプト
+// =========================================================
+
+// ---------------------------------------------------------
+// 1. Array::partition() の基本動作とディープコピー確認
+// ---------------------------------------------------------
+print "=== 1. Array::partition() テスト ===";
+let numbers = [12, 5, 8, 21, 30, 3, 15];
+
+let groups = numbers.partition(fn(n) {
+    return n >= 10;
+});
+
+print groups;        // Expected: ([12, 21, 30, 15], [5, 8, 3])
+print groups.fst;    // Expected: [12, 21, 30, 15]
+print groups.snd;    // Expected: [5, 8, 3]
+
+
+// ---------------------------------------------------------
+// 2. Array::split_once() の基本動作（最初の区切り要素での2分割）
+// ---------------------------------------------------------
+print "=== 2. Array::split_once() 基本動作 ===";
+// 0 を区切り要素として分割する（2つ目の 0 は後半配列にそのまま残る）
+let data = [10, 20, 0, 30, 40, 0, 50];
+let sp = data.split_once(0);
+
+print sp;            // Expected: ([10, 20], [30, 40, 0, 50])
+print sp.empty();    // Expected: false
+print sp.size();     // Expected: 2
+print sp.left;       // Expected: [10, 20]
+print sp.right;      // Expected: [30, 40, 0, 50]
+
+
+// ---------------------------------------------------------
+// 3. Array::split_once() の境界ケース（先頭・末尾・不一致・空配列）
+// ---------------------------------------------------------
+print "=== 3. Array::split_once() 境界ケース ===";
+// 先頭が区切り要素の場合 -> 前半が空配列 [] になる
+let head_sp = [0, 1, 2].split_once(0);
+print head_sp;       // Expected: ([], [1, 2])
+print head_sp.left;  // Expected: []
+print head_sp.right; // Expected: [1, 2]
+
+// 末尾が区切り要素の場合 -> 後半が空配列 [] になる
+let tail_sp = [1, 2, 0].split_once(0);
+print tail_sp;       // Expected: ([1, 2], [])
+print tail_sp.left;  // Expected: [1, 2]
+print tail_sp.right; // Expected: []
+
+// 区切り要素が存在しない場合 -> 空タプル () が返る
+let no_match = [1, 2, 3].split_once(99);
+print no_match;         // Expected: ()
+print no_match.empty(); // Expected: true
+
+// 空配列の場合 -> 空タプル () が返る
+let empty_arr = [];
+print empty_arr.split_once(0); // Expected: ()
+
+
+// ---------------------------------------------------------
+// 4. Array::split_once() の値セマンティクス（ディープコピー確認）
+// ---------------------------------------------------------
+print "=== 4. Array::split_once() ディープコピー確認 ===";
+let nested = [[1, 2], [99], [3, 4]];
+let nested_sp = nested.split_once([99]);
+//let nested_sp = nested.split_once(99);
+
+nested[0].push(100);
+nested[2].push(200);
+
+print nested[0];          // Expected: [1, 2, 100]
+print nested_sp.left[0];  // Expected: [1, 2]
+//print "-----";
+//print nested;
+//print nested_sp;
+//print "-----"
+print nested_sp.right[0]; // Expected: [3, 4]
+
+print "=== ALL ARRAY PARTITION & SPLIT_ONCE TESTS COMPLETED ===";

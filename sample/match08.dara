@@ -1,0 +1,8 @@
+// 期待: expected identifier after '.' in pattern path
+enum Status {
+    Pending
+}
+let a = match Status.Pending {
+    | Status. -> 1
+    | _ -> 0
+};

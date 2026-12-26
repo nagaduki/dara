@@ -1,0 +1,4 @@
+// 期待: expected pattern in match arm
+let a = match 1 {
+    | -> 1
+};

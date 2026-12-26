@@ -1,0 +1,26 @@
+// Dara 言語でのテストコード
+
+// 0. contains
+let a = "ABC";
+print a.contains("A");
+print a.contains('A');
+
+// 1. char 型での split テスト
+let s1 = "hello,world,dara";
+//let arr1 = s1.split(','); // シングルクォート (char)
+let arr1 = s1.split(","); // シングルクォート (char)
+print("split by char:");
+print(arr1);
+
+// 2. String 型での split テスト
+let s2 = "apple--banana--cherry";
+let arr2 = s2.split("--"); // ダブルクォート (String)
+print("split by string:");
+print(arr2);
+
+// 3. エスケープ文字のテスト（先ほどのパーサー修正の成果！）
+let s3 = "line1\nline2\nline3";
+//let arr3 = s3.split('\n');
+let arr3 = s3.split("\n");
+print("split by newline:");
+print(arr3);

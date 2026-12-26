@@ -1,0 +1,9 @@
+fn add (a, b) { return a+b; }
+
+let sub = fn (a, b) { return a-b; };
+
+let arr = [10, 20, 30]; 
+for (let x in arr) {
+	print add(x, 2);
+	print sub(x, 5);
+}

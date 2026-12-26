@@ -1,0 +1,17 @@
+class Box {
+    let w;
+    let h;
+
+    fn Box(w, h) {
+        this.w = w;
+        this.h = h;
+    }
+
+    // ❌ 同じ 2引数のコンストラクタを重複定義
+    //fn Box(width, height) {
+    Box(width, height) {
+        this.w = width;
+        this.h = height;
+    }
+}
+// -> Error: constructor 'Box' taking 2 arguments is already defined in class 'Box'

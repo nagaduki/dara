@@ -1,0 +1,11 @@
+class MathUtils {
+    static fn add(a, b) {
+        return a + b;
+    }
+}
+
+// 引数が2つ必要なのに、1つしか渡していない！
+// 「Expected 2 argument but got 1.」というエラーになるはず。
+// 波線（Span）がこの `MathUtils.add(10)` 全体を指していれば成功！
+let result = MathUtils.add(10);
+print result;

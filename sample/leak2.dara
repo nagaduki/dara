@@ -1,0 +1,7 @@
+// 1. 文字列の結合
+let greeting = "Hello, " + "Dara!";
+print greeting;
+
+// 2. 文字列の比較
+let is_same = ("apple" == "apple");
+print is_same;

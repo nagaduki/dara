@@ -130,7 +130,7 @@ class Source {
 	    ++(this->position);
 	}
 	*/
-	size_t get_current() { return this->position; }
+	size_t get_current() const noexcept { return this->position; }
 	void next() {
 		auto c = peek();  // for throw "too short"
 		if (!c) {
@@ -141,7 +141,7 @@ class Source {
 		//++(this->position);
 	}
 
-	uint16_t get_id() { return this->id; }
+	uint16_t get_id() const noexcept { return this->id; }
 
 	/* (***) */
 	dara::error::SyntaxError make_error(const std::string& msg,

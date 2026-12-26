@@ -1,0 +1,21 @@
+// ---------------------------------------------------------
+// 3. Array::partition() の値セマンティクス（ディープコピー確認）
+// ---------------------------------------------------------
+print "=== 3. Array::partition() ディープコピー確認 ===";
+let nested_list = [[1, 2], [10, 20, 30], [5]];
+
+// 要素数 2 以上の内部配列と、それ以外に分割する
+let part_nested = nested_list.partition(fn(arr) {
+    return arr.size() >= 2;
+});
+
+// 元の内部配列を変更しても、partition 結果タプル内の配列が影響を受けないことを確認する
+nested_list[0].push(999);
+nested_list[2].push(888);
+
+print nested_list[0];          // Expected: [1, 2, 999]print part_nested.fst[0];      // Expected: [1, 2]
+print part_nested.fst[1];      // Expected: [1, 2]
+print "part_nested";
+print part_nested;
+print nested_list[2];          // Expected: [5, 888]
+print part_nested.snd[0];      // Expected: [5]

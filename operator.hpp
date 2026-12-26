@@ -22,7 +22,7 @@ enum class InfixOperator {
 	Is,
 	Range,
     Pipe,   // |>
-    BitOr,  // |
+//    BitOr,  // |
     LShift, // <<
     RShift  // >>
 };

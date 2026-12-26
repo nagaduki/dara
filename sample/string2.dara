@@ -1,0 +1,12 @@
+print "=== String trim() Test ===";
+
+let raw_str = "   \n  Hello, Dara! \t  \n";
+
+print "Original:";
+print "[" + raw_str + "]";
+
+print "Trimmed:";
+let clean_str = raw_str.trim();
+print "[" + clean_str + "]";
+
+print "=== Test Finished ===";

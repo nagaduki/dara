@@ -1,0 +1,110 @@
+
+// =========================================================
+// Dara Array 全組み込みメソッド・プロパティ検証スクリプト
+// =========================================================
+
+// ---------------------------------------------------------
+// 1. length プロパティと size() メソッドの確認
+// ---------------------------------------------------------
+print "=== 1. length and size() ===";
+let arr = [10, 20, 30];
+
+print arr.length;  // Expected: 3
+print arr.size();  // Expected: 3
+
+
+// ---------------------------------------------------------
+// 2. push() と pop() による末尾要素の追加・取り出し
+// ---------------------------------------------------------
+print "=== 2. push() and pop() ===";
+arr.push(40);
+arr.push(50);
+print arr;         // Expected: [10, 20, 30, 40, 50]
+print arr.size();  // Expected: 5
+
+let popped = arr.pop();
+print popped;      // Expected: 50
+print arr;         // Expected: [10, 20, 30, 40]
+
+
+// ---------------------------------------------------------
+// 3. insert(index, value) による任意位置への挿入
+// ---------------------------------------------------------
+print "=== 3. insert() ===";
+arr.insert(0, 5);   // 先頭に 5 を挿入
+arr.insert(3, 25);  // インデックス 3 に 25 を挿入
+print arr;          // Expected: [5, 10, 20, 25, 30, 40]
+
+
+// ---------------------------------------------------------
+// 4. contains(val) と index(val) による検索
+// ---------------------------------------------------------
+print "=== 4. contains() and index() ===";
+print arr.contains(25);  // Expected: true
+print arr.contains(99);  // Expected: false
+
+print arr.index(25);     // Expected: 3
+print arr.index(5);      // Expected: 0
+print arr.index(99);     // Expected: -1
+
+
+// ---------------------------------------------------------
+// 5. 高階関数: map(), filter(), reduce() の確認
+// ---------------------------------------------------------
+print "=== 5. map(), filter(), reduce() ===";
+let nums = [1, 2, 3, 4, 5];
+
+// 各要素を2倍にした新しい配列を生成する
+let doubled = nums.map(fn(x) {
+    return x * 2;
+});
+print doubled;  // Expected: [2, 4, 6, 8, 10]
+
+// 3以上の要素だけを抽出した新しい配列を生成する
+let filtered = nums.filter(fn(x) {
+    return x >= 3;
+});
+print filtered;  // Expected: [3, 4, 5]
+
+// 初期値 100 に全要素を加算して畳み込む
+let reduced = nums.reduce(100, fn(acc, x) {
+    return acc + x;
+});
+print reduced;  // Expected: 115
+
+
+// ---------------------------------------------------------
+// 6. clone() によるディープコピーの確認
+// ---------------------------------------------------------
+print "=== 6. clone() ===";
+let original = [[1, 2], [3, 4]];
+let copied = original.clone();
+
+// コピー側の内部配列を変更しても、元の配列には影響しないことを確認する
+copied[0].push(99);
+print original;  // Expected: [[1, 2], [3, 4]]
+print copied;    // Expected: [[1, 2, 99], [3, 4]]
+
+
+// ---------------------------------------------------------
+// 7. join() による文字列・文字配列の結合
+// ---------------------------------------------------------
+print "=== 7. join() ===";
+let words = ["Dara", "is", "fast"];
+let chars = ['A', 'B', 'C'];
+
+print words.join(" ");   // Expected: "Dara is fast"
+print words.join(", ");  // Expected: "Dara, is, fast"
+print chars.join('-');   // Expected: "A-B-C"
+print chars.join();      // Expected: "ABC"
+
+
+// ---------------------------------------------------------
+// 8. clear() による全要素削除の確認
+// ---------------------------------------------------------
+print "=== 8. clear() ===";
+arr.clear();
+print arr;         // Expected: []
+print arr.size();  // Expected: 0
+
+print "=== ALL ARRAY TESTS COMPLETED ===";

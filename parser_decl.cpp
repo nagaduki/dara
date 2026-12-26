@@ -19,6 +19,7 @@ using namespace dara::combinator;
 using namespace dara::lexer;
 using namespace dara::ast;
 using namespace dara::log;
+using namespace dara::core;
 
 #define PRINT_LINE() \
 	std::cout << "Line: " << __LINE__ << " (in " << __FILE__ << ")" << std::endl
@@ -135,7 +136,8 @@ Parser::fn_decl() {
 
 	std::vector<std::unique_ptr<Decl>> body;
 
-	// FunctionDepthGuard guard(this->function_depth, this->loop_depth);
+	//FunctionDepthGuard guard(this->function_depth, this->loop_depth);
+    auto lambda_guard = this->enter_lambda_body();
 
 	while (!RBrace(this->s) && !this->s->isEnd()) {
 		auto decl_res = this->decl();
@@ -158,9 +160,13 @@ Parser::fn_decl() {
 }
 
 std::optional<std::string> parse_overloadable_operator(dara::core::Source* s) {
+	//static const std::vector<std::string> ops = {
+	//    ">>", "<<", "==", "!=", "<=", ">=", "..", "+",
+	//    "-",  "*",  "/",  "^",  "|",  "<",  ">"};
 	static const std::vector<std::string> ops = {
 	    ">>", "<<", "==", "!=", "<=", ">=", "..", "+",
-	    "-",  "*",  "/",  "^",  "|",  "<",  ">"};
+	    "-",  "*",  "/",  "^",  /*"|",*/  "<",  ">"};
+
 	for (const auto& op : ops) {
 		dara::core::Source backup = *s;
 		if (dara::lexer::sym(op)(s)) {
@@ -509,7 +515,8 @@ Parser::class_decl() {
 			}
 		}
 
-		FunctionDepthGuard guard(this->function_depth, this->loop_depth);
+		//FunctionDepthGuard guard(this->function_depth, this->loop_depth);
+        auto lambda_guard = this->enter_lambda_body();
 
 		auto block_res = this->block_stmt();
 		if (!block_res) {

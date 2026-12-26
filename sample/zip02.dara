@@ -1,0 +1,15 @@
+
+// ---------------------------------------------------------
+// 2. インスタンスメソッド a.zip(b) 要素数が異なる場合（短い方に合わせる）
+// ---------------------------------------------------------
+print "=== 2. インスタンスメソッド 要素数不一致と空配列 ===";
+let short_arr = [1, 2];
+let long_arr = ["a", "b", "c", "d"];
+
+print short_arr.zip(long_arr);  // Expected: [(1, "a"), (2, "b")]
+print long_arr.zip(short_arr);  // Expected: [("a", 1), ("b", 2)]
+
+let empty_arr = [];
+print short_arr.zip(empty_arr); // Expected: []
+print empty_arr.zip(long_arr);  // Expected: []
+

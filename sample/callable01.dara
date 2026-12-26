@@ -1,0 +1,93 @@
+// sample/callable01.dara
+fn check(name, actual, expected) {
+    if (actual == expected) {
+        print "[PASS] " + name;
+    } else {
+        print "[FAIL] " + name + " (actual=" + actual + ", expected=" + expected + ")";
+    }
+}
+
+// 1. 通常関数・再帰
+fn add(a, b) {
+    return a + b;
+}
+
+fn fib(n) {
+    if (n <= 1) {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+check("fn basic", add(3, 4), 7);
+check("fn recursion", fib(6), 8);
+
+// 2. 第一級関数・クロージャ
+fn apply_twice(f, x) {
+    return f(f(x));
+}
+
+fn inc(n) {
+    return n + 1;
+}
+
+fn make_adder(base) {
+    fn inner(x) {
+        return base + x;
+    }
+    return inner;
+}
+
+check("higher-order fn", apply_twice(inc, 10), 12);
+let add5 = make_adder(5);
+check("closure", add5(7), 12);
+check("type of fn", type(add), "Function");
+
+// 3. OverloadedFunction (VARIADIC_ARITY 経由)
+fn calc(x) {
+    return x * 10;
+}
+
+fn calc(x, y) {
+    return x + y;
+}
+
+check("overload 1 arg", calc(4), 40);
+check("overload 2 args", calc(4, 5), 9);
+
+// 4. 組み込み Callable（固定長・可変長・LambdaCallable）
+check("builtin fixed arity", len([10, 20, 30]), 3);
+
+let zipped = zip([1, 2], [10, 20], [100, 200]);
+check("builtin variadic zip len", len(zipped), 2);
+let sum_zipped = match zipped[1] {
+    | (a, b, c) -> a + b + c
+    | _ -> -1
+};
+check("builtin variadic zip elem", sum_zipped, 222);
+
+let split_res = match "key=val".split_once("=") {
+    | (k, v) -> k + ":" + v
+    | _ -> "miss"
+};
+check("native bound method (LambdaCallable)", split_res, "key:val");
+
+// 5. Class（Callable 継承削除後のインスタンス化と型判定）
+class Empty {
+}
+
+class Config {
+    static let DefaultPort = 8080;
+}
+
+let e = Empty();
+let cfg = Config();
+let obj = Object();
+
+check("type of class", type(Empty), "Class");
+check("class instantiation", type(e), "Empty");
+check("class is_a", is_a(e, Empty), true);
+check("class is_proper", is_proper(e, Empty), true);
+check("class with static instantiation", type(cfg), "Config");
+check("class static field", Config.DefaultPort, 8080);
+check("native class Object()", type(obj), "Object");

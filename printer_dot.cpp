@@ -858,15 +858,25 @@ std::string DotPrinter::visit_expr(const Expr* expr) {
 		                  << std::endl;
 		        return id;
 	        },
+            //1225
 	        [this](const BoolExpr& expr) {
 		        std::string id = this->next_node_id();
 		        this->out
 		            << std::format(
-		                   "node_{} [label=\"boolean: {}\", shape=house];", id,
+		                  "node_{} [label=\"boolean: {}\", shape=house];", id,
 		                   expr.value)
+		           << std::endl;
+		        return id;
+	        },
+	        [this](const NilExpr& expr) {
+		        std::string id = this->next_node_id();
+		        this->out
+		            << std::format(
+		                   "node_{} [label=\"nil\", shape=house];", id)
 		            << std::endl;
 		        return id;
 	        },
+
 	        [this](const ArrayExpr& expr) {
 		        std::string id = this->next_node_id();
 
@@ -903,18 +913,26 @@ std::string DotPrinter::visit_expr(const Expr* expr) {
 		        // 2. 配列の各要素（子ノード）を再帰的に出力し、矢印で結ぶ
 		        int index = 0;
 		        for (const auto& pair : expr.elements) {
-			        //std::string key_id = pair.first;
+			        // std::string key_id = pair.first;
 			        std::string child_id = this->visit_expr(pair.second.get());
 
 			        // 矢印のラベルにインデックス番号（[0], [1]...）をつける
 			        this->out
-			            << std::format("node_{}->node_{} [label=\"[{}]\"];",
-			                           id, child_id, index)
+			            << std::format("node_{}->node_{} [label=\"[{}]\"];", id,
+			                           child_id, index)
 			            << std::endl;
 			        index++;
 		        }
 
 		        return id;
+	        },
+	        [this](const MatchExpr& expr) {
+		        std::string id = this->next_node_id();
+		        this->out << std::format(
+		                         "node_{} [label=\"MatchExpr\", shape=house];",
+		                         id)
+		                  << std::endl;
+                return id;
 	        },
 	        [this](const TupleExpr& expr) {
 		        std::string id = this->next_node_id();
@@ -935,7 +953,6 @@ std::string DotPrinter::visit_expr(const Expr* expr) {
 		        }
 		        return id;
 	        },
-
 
 	        /*
 	        [this](const dara::CallExpr& expr) {  // dummy

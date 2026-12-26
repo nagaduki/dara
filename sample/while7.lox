@@ -1,0 +1,16 @@
+print "--- Test 2: EnvGuard & Scope ---";
+
+let x = 5;
+let j = 0;
+
+while (j < 3) {
+    let x =  1 + j; 
+    print x;
+    
+    j = j + 1;
+    if (j == 2) {
+        break; 
+    }
+}
+
+print x;

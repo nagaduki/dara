@@ -2,7 +2,9 @@
 
 #include <expected>
 #include <iostream>
+#include <unordered_set>
 #include <utility>
+#include <variant>
 
 #include "ast.hpp"
 #include "combinator.hpp"
@@ -10,24 +12,25 @@
 #include "lexer.hpp"
 #include "logger.hpp"
 #include "parser.hpp"
+#include "parser_detail.hpp"
 #include "source.hpp"
 
 using namespace dara::combinator;
 using namespace dara::lexer;
+using namespace dara::core;
+using namespace dara::ast;
 
 // 現在のファイル名と行番号を出力するマクロ
 #define PRINT_LINE() \
 	std::cout << "Line: " << __LINE__ << " (in " << __FILE__ << ")" << std::endl
 
-/*
 template <class... Ts>
 struct overloaded : Ts... {
-    using Ts::operator()...;
+	using Ts::operator()...;
 };
 
 template <class... Ts>
 overloaded(Ts...) -> overloaded<Ts...>;
-*/
 
 namespace dara::frontend {
 // namespace {
@@ -77,12 +80,12 @@ static constexpr InfixRule infix_rules[] = {
 	               args.push_back(std::move(l));
 	               return CallExpr{std::move(r), std::move(args)};
                }}},
-    InfixRule{InfixOperator::BitOr,
-              {56, 57,
-               [](ExprPtr l, ExprPtr r) -> ExprValue {
-	               return InfixOpExpr{InfixOperator::BitOr, std::move(l),
-	                                  std::move(r)};
-               }}},
+    // InfixRule{InfixOperator::BitOr,
+    //           {56, 57,
+    //            [](ExprPtr l, ExprPtr r) -> ExprValue {
+    //                return InfixOpExpr{InfixOperator::BitOr, std::move(l),
+    //                                   std::move(r)};
+    //            }}},
     InfixRule{InfixOperator::LShift,
               {58, 59,
                [](ExprPtr l, ExprPtr r) -> ExprValue {
@@ -263,65 +266,72 @@ constexpr const MixfixTrait* get_mixfix_trait(MixfixOperator op) {
 	return nullptr;
 }
 
+/*
 std::pair<int, int> Parser::infix_binding_power(InfixOperator op) {
-	switch (op) {
-			// case InfixOperator::Assign:
-			//	return std::pair{2, 1};
+    switch (op) {
+            // case InfixOperator::Assign:
+            //	return std::pair{2, 1};
 
-		case InfixOperator::EqualEqual:
-		case InfixOperator::NotEqual:
-			return std::pair{40, 41};
+        case InfixOperator::EqualEqual:
+        case InfixOperator::NotEqual:
+            return std::pair{40, 41};
 
-		case InfixOperator::Less:
-		case InfixOperator::LessEqual:
-		case InfixOperator::Greater:
-		case InfixOperator::GreaterEqual:
-			return std::pair{50, 51};
+        case InfixOperator::Less:
+        case InfixOperator::LessEqual:
+        case InfixOperator::Greater:
+        case InfixOperator::GreaterEqual:
+            return std::pair{50, 51};
 
-		case InfixOperator::Add:
-		case InfixOperator::Sub:
-			return std::pair{60, 61};
-		case InfixOperator::Mul:
-		case InfixOperator::Div:
-			return std::pair{70, 71};
-		case InfixOperator::Pow:
-			return std::pair{80, 79};
+        case InfixOperator::Add:
+        case InfixOperator::Sub:
+            return std::pair{60, 61};
+        case InfixOperator::Mul:
+        case InfixOperator::Div:
+            return std::pair{70, 71};
+        case InfixOperator::Pow:
+            return std::pair{80, 79};
 
-		default:
-			std::unreachable();
-	}
+        default:
+            std::unreachable();
+    }
 }
+*/
 
 /* prefix_binding_power */
+
+/*
 int Parser::prefix_binding_power(PrefixOperator op) {
-	switch (op) {
-		case PrefixOperator::Neg:
-		case PrefixOperator::Pos:
-		case PrefixOperator::Not:
-			return 85;
-		/*
-		case PrefixOperator::Inc:
-		case PrefixOperator::Dec:
-			return 85;
-		*/
-		default:
-			std::unreachable();
-	}
+    switch (op) {
+        case PrefixOperator::Neg:
+        case PrefixOperator::Pos:
+        case PrefixOperator::Not:
+            return 85;
+        ///
+        //case PrefixOperator::Inc:
+        //case PrefixOperator::Dec:
+        //	return 85;
+        ///
+        default:
+            std::unreachable();
+    }
 }
+*/
 
 /* postfix_binding_power */
+/*
 int Parser::postfix_binding_power(PostfixOperator op) {
-	switch (op) {
-		/*
-		case PostfixOperator::Inc:
-		case PostfixOperator::Dec:
-		*/
-		case PostfixOperator::Fac:
-			return 90;
-		default:
-			std::unreachable();
-	}
+    switch (op) {
+        ///*
+        //case PostfixOperator::Inc:
+        //case PostfixOperator::Dec:
+        ///
+        case PostfixOperator::Fac:
+            return 90;
+        default:
+            std::unreachable();
+    }
 }
+*/
 
 std::expected<InfixOperator, dara::error::SyntaxError> Parser::infix_op()
 // Rule<InfixOperator> Parser::infix_op()
@@ -342,7 +352,8 @@ std::expected<InfixOperator, dara::error::SyntaxError> Parser::infix_op()
 	// statement
 	Source backup = *(this->s);
 	if (sym("++")(this->s) || sym("--")(this->s) || sym("+=")(this->s) ||
-	    sym("-=")(this->s) || sym("*=")(this->s) || sym("/=")(this->s)) {
+	    sym("-=")(this->s) || sym("*=")(this->s) || sym("/=")(this->s) ||
+	    sym("->")(this->s)) {
 		*(this->s) = backup;
 		return std::unexpected(
 		    this->s->make_error("++ and -- are not infix operators"));  //(***)
@@ -352,8 +363,10 @@ std::expected<InfixOperator, dara::error::SyntaxError> Parser::infix_op()
 	//             sym('=') || sym('<') || sym('>') )(this->s);
 	auto res = (sym("|>") || sym("<<") || sym(">>") || sym("<=") || sym(">=") ||
 	            StrictEqual || sym("==") || sym("!=") || Is || And || Or ||
-	            sym("..") || sym("|") || sym("+") || sym("-") || sym("*") || sym("/") ||
-	            sym("^") || sym("=") || sym("<") || sym(">"))(this->s);
+	            sym("..")
+	            //|| sym("|")
+	            || sym("+") || sym("-") || sym("*") || sym("/") || sym("^") ||
+	            sym("=") || sym("<") || sym(">"))(this->s);
 	// auto res = (Add || Sub || Mul || Div)(s);
 	if (!res) {
 		return std::unexpected(res.error());
@@ -361,9 +374,9 @@ std::expected<InfixOperator, dara::error::SyntaxError> Parser::infix_op()
 	// char op = res.value();
 	std::string op = res.value();
 
-    // 1201
+	// 1201
 	if (op == "|>") return InfixOperator::Pipe;
-	if (op == "|") return InfixOperator::BitOr;
+	//	if (op == "|") return InfixOperator::BitOr;
 	if (op == "<<") return InfixOperator::LShift;
 	if (op == ">>") return InfixOperator::RShift;
 	if (op == "+") return InfixOperator::Add;
@@ -497,15 +510,23 @@ std::expected<MixfixOperator, dara::error::SyntaxError> Parser::mixfix_op() {
 	if (LParen(this->s)) {
 		return MixfixOperator::Call;
 	}
+	*(this->s) = backup;
 
 	if (LBracket(this->s)) {
 		return MixfixOperator::Index;
 	}
+	*(this->s) = backup;
+
+	if (sym("..")(this->s)) {
+		*(this->s) = backup;
+		return std::unexpected(
+		    this->s->make_error("this is '..', not property '.'"));
+	}
+	*(this->s) = backup;
 
 	if (Dot(this->s)) {
 		return MixfixOperator::Property;
 	}
-
 	*(this->s) = backup;
 
 	return std::unexpected(this->s->make_error("unknown mixfix operator"));
@@ -720,6 +741,44 @@ Parser::prefix_expr() {
 	});
 }
 
+// parse_literal()
+std::expected<dara::ast::LiteralValue, dara::error::SyntaxError>
+Parser::parse_literal() {
+	Source backup = *(this->s);
+	if (auto bool_res = boolean_literal(this->s)) {
+		return LiteralValue{bool_res.value()};
+	}
+	*(this->s) = backup;
+
+    
+	if (auto nil_res = nil_literal(this->s)) {
+		return LiteralValue{nil_res.value()};
+    }
+	*(this->s) = backup;
+    
+
+	if (auto double_res = double_literal(this->s)) {
+		return LiteralValue{double_res.value()};
+	}
+	*(this->s) = backup;
+
+	if (auto int_res = integer_literal(this->s)) {
+		return LiteralValue{int_res.value()};
+	}
+	*(this->s) = backup;
+
+	if (auto str_res = string_literal(this->s)) {
+		return LiteralValue{std::move(str_res.value())};
+	}
+	*(this->s) = backup;
+
+	if (auto char_res = char_literal(this->s)) {
+		return LiteralValue{std::move(char_res.value())};
+	}
+	*(this->s) = backup;
+	return std::unexpected(this->s->make_error("exppected a literal"));
+}
+
 /* mixifix_error in parser_expr */
 std::expected<std::unique_ptr<Expr>, dara::error::SyntaxError>
 Parser::mixfix_expr(MixfixOperator op, std::unique_ptr<Expr> lhs) {
@@ -741,66 +800,280 @@ Parser::mixfix_expr(MixfixOperator op, std::unique_ptr<Expr> lhs) {
 	}
 }
 //}
-
+/*
 std::expected<std::unique_ptr<Expr>, dara::error::SyntaxError>
 Parser::paren_expr() {
-	size_t start = s->get_current();
-	// TraceGuard trace("parse_paren_expr");
-	//  if (!sym('(')(s)) return std::unexpected(s->make_error("not '('"));
-	if (!LParen(this->s)) {
-		return std::unexpected(this->s->make_error("not '('"));
-	}
-	if (RParen(this->s)) {
-		size_t end = this->s->get_current();
-		return std::make_unique<Expr>(
-		    Expr{.value = TupleExpr{.elements = {}}, .span = Span{start, end}});
+    size_t start = s->get_current();
+    // TraceGuard trace("parse_paren_expr");
+    //  if (!sym('(')(s)) return std::unexpected(s->make_error("not '('"));
+    if (!LParen(this->s)) {
+        return std::unexpected(this->s->make_error("not '('"));
+    }
+    if (RParen(this->s)) {
+        size_t end = this->s->get_current();
+        return std::make_unique<Expr>(
+            Expr{.value = TupleExpr{.elements = {}}, .span = Span{start, end}});
+    }
+
+    auto inner_res = this->expr(0);
+    if (!inner_res) {
+        return std::unexpected(inner_res.error());
+    }
+
+    // if (!sym(')')(s)) return std::unexpected(s->mak  e_error("expected
+    // ')'"));
+    if (!Comma(this->s)) {
+        if (!RParen(this->s)) {
+            return std::unexpected(this->s->make_error("expected ')'"));
+        }
+        return std::move(inner_res.value());
+    }
+    std::vector<std::unique_ptr<Expr>> elements;
+    elements.push_back(std::move(inner_res.value()));
+
+    if (!RParen(this->s)) {
+        while (true) {
+            // 1109
+            auto next_res = this->expr(0);
+            if (!next_res) {
+                return std::unexpected(next_res.error());
+            }
+            elements.push_back(std::move(next_res.value()));
+
+            if (RParen(this->s)) {
+                break;
+            }
+
+            if (!Comma(this->s)) {
+                return std::unexpected(
+                    this->s->make_error("expected ',' or ')' in tuple"));
+            }
+
+            if (RParen(this->s)) {
+                break;
+            }
+        }
+    }
+    size_t end = this->s->get_current();
+    return std::make_unique<Expr>(
+        Expr{.value = TupleExpr{.elements = std::move(elements)},
+             .span = Span{start, end}});
+    // return std::move(inner_res.value());
+}
+*/
+
+// Match Parse
+/*
+std::expected<std::unique_ptr<dara::ast::Pattern>, dara::error::SyntaxError>
+Parser::pattern() {
+    this->s->skip_whitespace();
+    size_t start = this->s->get_current()
+
+    if (LParen(this->s)) {
+        std::vector<std::unique_ptr<dara::ast::Pattern>> elements;
+        if (!RParen(this->s)) {
+            while (true) {
+                auto elem_res = this->pattern();
+                if (!elem_res) {
+                    return std::unexpected(elem_res.error());
+                }
+                elements.push_back(std::move(elem_res.value()));
+                if (RParen(this->s)) {
+                   break;
+                }
+                if (!Comma(this->s)) {
+                    return std::unexpected(this->s->make_error(
+                        "Expected ',' or ')' in tuple pattern"));
+                }
+                if (RParen(this->s)) {
+                    break;
+                }
+            }
+        }
+
+        size_t end = this->s->get_current();
+        return std::make_unique<dara::ast::Pattern>(dara::ast::Pattern{
+            .value = TuplePattern{.elements = std::move(elements)},
+            .span = Span{start, end, this->s->get_id()}});
+    }
+    if (True(this->s)) {
+        size_t end = this->s->get_current();
+        auto lit = std::make_unique<Expr>(
+            Expr{.value = BoolExpr{true},
+                 .span = Span{start, end, this->s->get_id()}});
+        return std::make_unique<dara::ast::Pattern>(
+            dara::ast::Pattern{.value = LiteralPattern{.value = std::move(lit)},
+                               .span = Span{start, end, this->s->get_id()}});
+    }
+    if (False(this->s)) {
+        size_t end = this->s->get_current();
+        auto lit = std::make_unique<Expr>(
+            Expr{.value = BoolExpr{false},
+                 .span = Span{start, end, this->s->get_id()}});
+        return std::make_unique<dara::ast::Pattern>(
+            dara::ast::Pattern{.value = LiteralPattern{.value = std::move(lit)},
+                               .span = Span{start, end, this->s->get_id()}});
+    }
+    {
+        // -1, -3.14
+        auto backup = *(this->s);
+        if (Minus(this->s)) {
+            if (auto d_res = double_literal(this->s)) {
+                size_t end = this->s->get_current();
+                auto lit = std::make_unique<Expr>(
+                    Expr{.value = DoubleExpr{-d_res.value()},
+                         .span = Span{start, end, this->s->get_id()}});
+                return std::make_unique<dara::ast::Pattern>(dara::ast::Pattern{
+                    .value = LiteralPattern{.value = std::move(lit)},
+                    .span = Span{start, end, this->s->get_id()}});
+            }
+            if (auto i_res = integer_literal(this->s)) {
+                size_t end = this->s->get_current();
+                auto lit = std::make_unique<Expr>(
+                    Expr{.value = IntExpr{-i_res.value()},
+                         .span = Span{start, end, this->s->get_id()}});
+                return std::make_unique<dara::ast::Pattern>(dara::ast::Pattern{
+                    .value = LiteralPattern{.value = std::move(lit)},
+                    .span = Span{start, end, this->s->get_id()}});
+            }
+            *(this->s) = backup;
+        }
+    }
+    if (auto d_res = double_literal(this->s)) {
+        size_t end = this->s->get_current();
+        auto lit = std::make_unique<Expr>(
+            Expr{.value = DoubleExpr{d_res.value()},
+                 .span = Span{start, end, this->s->get_id()}});
+        return std::make_unique<dara::ast::Pattern>(
+            dara::ast::Pattern{.value = LiteralPattern{.value = std::move(lit)},
+                               .span = Span{start, end, this->s->get_id()}});
+    }
+    if (auto i_res = integer_literal(this->s)) {
+        size_t end = this->s->get_current();
+        auto lit = std::make_unique<Expr>(
+            Expr{.value = IntExpr{i_res.value()},
+                 .span = Span{start, end, this->s->get_id()}});
+        return std::make_unique<dara::ast::Pattern>(
+            dara::ast::Pattern{.value = LiteralPattern{.value = std::move(lit)},
+                               .span = Span{start, end, this->s->get_id()}});
+    }
+    if (auto s_res = string_literal(this->s)) {
+        size_t end = this->s->get_current();
+        auto lit = std::make_unique<Expr>(
+            Expr{.value = StringExpr{s_res.value()},
+                 .span = Span{start, end, this->s->get_id()}});
+        return std::make_unique<dara::ast::Pattern>(
+            dara::ast::Pattern{.value = LiteralPattern{.value = std::move(lit)},
+                               .span = Span{start, end, this->s->get_id()}});
+    }
+    if (auto c_res = char_literal(this->s)) {
+        size_t end = this->s->get_current();
+        auto lit = std::make_unique<Expr>(
+            Expr{.value = CharExpr{c_res.value()},
+                 .span = Span{start, end, this->s->get_id()}});
+        return std::make_unique<dara::ast::Pattern>(
+            dara::ast::Pattern{.value = LiteralPattern{.value = std::move(lit)},
+                               .span = Span{start, end, this->s->get_id()}});
+    }
+    if (auto ident_res = identifier(this->s)) {
+        dara::ast::Identifier ident = std::move(ident_res.value());
+        if (ident.lexeme == "_") {
+            size_t end = this->s->get_current();
+            return std::make_unique<dara::ast::Pattern>(dara::ast::Pattern{
+                .value = WildcardPattern{},
+                .span = Span{start, end, this->s->get_id()}});
+        }
+        if (Dot(this->s)) {
+            auto member_res = identifier(this->s);
+            if (!member_res) {
+                return std::unexpected(this->s->make_error(
+                    "Expected enum member name after '.' in pattern"));
+            }
+            size_t end = this->s->get_current();
+            return std::make_unique<dara::ast::Pattern>(dara::ast::Pattern{
+                .value = EnumMemberPattern{.enum_name = std::move(ident),
+                                           .member_name =
+                                               std::move(member_res.value())},
+                .span = Span{start, end, this->s->get_id()}});
+        }
+        size_t end = this->s->get_current();
+        return std::make_unique<dara::ast::Pattern>(dara::ast::Pattern{
+            .value = VarPattern{.name = std::move(ident)},  //(*)
+            .span = Span{start, end, this->s->get_id()}});
+    }
+    return std::unexpected(
+        this->s->make_error("expected pattern in match arm"));
+}
+*/
+
+std::expected<std::unique_ptr<dara::ast::Expr>, dara::error::SyntaxError>
+Parser::match_expr() {
+	this->s->skip_whitespace();
+	size_t start = this->s->get_current();
+
+	if (!Match(this->s)) {
+		return std::unexpected(this->s->make_error("expected 'match' keyword"));
 	}
 
-	auto inner_res = this->expr(0);
-	if (!inner_res) {
-		return std::unexpected(inner_res.error());
+	auto target_res = this->expr();
+	if (!target_res) {
+		return std::unexpected(target_res.error());
 	}
+	if (!LBrace(this->s)) {
+		return std::unexpected(
+		    this->s->make_error("expected '{' after match target expression"));
+	}
+	std::vector<MatchArm> arms;
+	bool is_first = true;
 
-	// if (!sym(')')(s)) return std::unexpected(s->mak  e_error("expected
-	// ')'"));
-	// 1109
-	if (!Comma(this->s)) {
-		if (!RParen(this->s)) {
-			return std::unexpected(this->s->make_error("expected ')'"));
+	while (true) {
+		if (RBrace(this->s)) {
+			break;
 		}
-		return std::move(inner_res.value());
-	}
-	std::vector<std::unique_ptr<Expr>> elements;
-	elements.push_back(std::move(inner_res.value()));
-
-	if (!RParen(this->s)) {
-		while (true) {
-			// 1109
-			auto next_res = this->expr(0);
-			if (!next_res) {
-				return std::unexpected(next_res.error());
-			}
-			elements.push_back(std::move(next_res.value()));
-
-			if (RParen(this->s)) {
-				break;
-			}
-
-			if (!Comma(this->s)) {
-				return std::unexpected(
-				    this->s->make_error("expected ',' or ')' in tuple"));
-			}
-
-			if (RParen(this->s)) {
-				break;
+		size_t arm_start = this->s->get_current();
+		if (is_first) {
+			PipeBar(this->s);
+			is_first = false;
+		} else {
+			if (!PipeBar(this->s)) {
+				return std::unexpected(this->s->make_error(
+				    "expected '|' before match arm or '}' to close match"));
 			}
 		}
+		auto pat_res = this->pattern();
+		if (!pat_res) {
+			return std::unexpected(pat_res.error());
+		}
+
+		std::unique_ptr<Expr> guard = nullptr;
+		if (When(this->s)) {
+			auto guard_res = this->expr();
+			if (!guard_res) {
+				return std::unexpected(guard_res.error());
+			}
+			guard = std::move(guard_res.value());
+		}
+		if (!Arrow(this->s)) {
+			return std::unexpected(
+			    this->s->make_error("expected '->' after match pattern"));
+		}
+
+		auto body_res = this->expr();
+		if (!body_res) {
+			return std::unexpected(body_res.error());
+		}
+		size_t arm_end = this->s->get_current();
+		arms.push_back(
+		    MatchArm{.pattern = std::move(pat_res.value()),
+		             .guard = std::move(guard),
+		             .body = std::move(body_res.value()),
+		             .span = Span{arm_start, arm_end, this->s->get_id()}});
 	}
 	size_t end = this->s->get_current();
 	return std::make_unique<Expr>(
-	    Expr{.value = TupleExpr{.elements = std::move(elements)},
-	         .span = Span{start, end}});
-	// return std::move(inner_res.value());
+	    Expr{.value = MatchExpr{.target = std::move(target_res.value()),
+	                            .arms = std::move(arms)},
+	         .span = Span{start, end, this->s->get_id()}});
 }
 
 // Array Parse //
@@ -911,112 +1184,166 @@ std::expected<std::unique_ptr<Expr>, dara::error::SyntaxError> Parser::dot_expr(
 	         .span = Span{start, end}});
 }
 
-/* atom_expr in parser_expr.cpp */
+// atom_expr ver 2.0 in parser_expr.cpp
 std::expected<std::unique_ptr<Expr>, dara::error::SyntaxError>
 Parser::atom_expr() {
+	this->s->skip_whitespace();
 	Source backup = *(this->s);
+	size_t start = this->s->get_current();
 
-	// int line = this->s->line;
-	// int col = this->s->col;
+	if (auto lit_res = this->parse_literal()) {
+		size_t end = this->s->get_current();
+		ExprValue expr_val =
+		    std::visit(overloaded{
+		                   [](char v) -> ExprValue { return CharExpr{v}; },
+		                   [](bool v) -> ExprValue { return BoolExpr{v}; },
+		                   [](double v) -> ExprValue { return DoubleExpr{v}; },
+		                   [](int v) -> ExprValue { return IntExpr{v}; },
+		                   [](std::string& v) -> ExprValue {
+			                   return StringExpr{std::move(v)};
+		                   },
+		                   [](std::monostate) -> ExprValue { return NilExpr{}; },
 
-	size_t start = s->get_current();
-	size_t end;
-
-	if (auto bool_res = boolean_literal(this->s)) {
-		// return std::make_unique<Expr>(
-		//     Expr{.value = BoolExpr{.value = std::move(bool_res.value())},
-		//          .line = line,
-		//          .col = col});
-		end = s->get_current();
+		               },
+		               lit_res.value());
 		return std::make_unique<Expr>(
-		    Expr{.value = BoolExpr{.value = std::move(bool_res.value())},
-		         .span = Span{start, end}});
+		    Expr{.value = std::move(expr_val),
+		         .span = Span{start, end, this->s->get_id()}});
 	}
-
-	*s = backup;
-
-	if (auto double_res = double_literal(this->s)) {
-		/*
-		return std::make_unique<dara::Expr>(
-		    dara::Expr{dara::IntExpr{int_res.value()}});
-		*/
-		// return std::make_unique<Expr>(
-		//     Expr{.value = DoubleExpr{.value =
-		//     std::move(double_res.value())},
-		//          .line = line,
-		//          .col = col});
-
-		end = s->get_current();
-		return std::make_unique<Expr>(
-		    Expr{.value = DoubleExpr{.value = std::move(double_res.value())},
-		         .span = Span{start, end}});
-	}
-	*s = backup;
-
-	if (auto int_res = integer_literal(this->s)) {
-		/*
-		return std::make_unique<dara::Expr>(
-		    dara::Expr{dara::IntExpr{int_res.value()}});
-		*/
-		// return std::make_unique<Expr>(
-		//     Expr{.value = IntExpr{.value = std::move(int_res.value())},
-		//          .line = line,
-		//          .col = col});
-
-		end = s->get_current();
-		return std::make_unique<Expr>(
-		    Expr{.value = IntExpr{.value = std::move(int_res.value())},
-		         .span = Span{start, end}});
-	}
-	*s = backup;
-
-	if (auto str_res = string_literal(this->s)) {
-		/*
-		return std::make_unique<dara::Expr>(
-		    dara::Expr{dara::StringExpr{str_res.value()}});
-		*/
-		// return std::make_unique<Expr>(
-		//     Expr{.value = StringExpr{.value =
-		//     std::move(str_res.value())},
-		//          .line = line,
-		//          .col = col});
-
-		end = s->get_current();
-		return std::make_unique<Expr>(
-		    Expr{.value = StringExpr{.value = std::move(str_res.value())},
-		         .span = Span{start, end}});
-	}
-	*s = backup;
-
-	if (auto char_res = char_literal(this->s)) {
-		end = s->get_current();
-		return std::make_unique<Expr>(
-		    Expr{.value = CharExpr{.value = char_res.value()},
-		         .span = Span{start, end}});
-	}
-	*s = backup;
-
-	if (auto id_res = identifier(this->s)) {
-		// return std::make_unique<Expr>(
-		//     Expr{.value = VarExpr{.name = std::move(id_res.value())},
-		//          .line = line,
-		//          .col = col});
-
-		end = s->get_current();
-		return std::make_unique<Expr>(
-		    Expr{.value = VarExpr{.name = std::move(id_res.value())},
-		         .span = Span{start, end}});
-	}
-
-	end = s->get_current();
 	*(this->s) = backup;
 
-	return std::unexpected(
-	    // this->s->make_error("expected an atom (integer, double, string or
-	    // variable)", Span{start, end}));
-	    this->s->make_error(
-	        "expected an atom (integer, double, string or variable)"));
+	if (auto id_res = identifier(this->s)) {
+		size_t end = this->s->get_current();
+		return std::make_unique<Expr>(
+		    Expr{.value = VarExpr{.name = std::move(id_res.value())},
+		         .span = Span{start, end, this->s->get_id()}});
+	}
+	*(this->s) = backup;
+
+	return std::unexpected(this->s->make_error(
+	    "expected an atom (integer, double, string or variable)"));
 }
+
+//__paren_expr__
+std::expected<std::unique_ptr<Expr>, dara::error::SyntaxError>
+Parser::paren_expr() {
+	return detail::parse_paren_or_tuple<std::unique_ptr<Expr>>(
+	    this->s, [this]() { return this->expr(0); },
+	    [](std::vector<std::unique_ptr<Expr>> elements, Span span) {
+		    return std::make_unique<Expr>(
+		        Expr{.value = TupleExpr{.elements = std::move(elements)},
+		             .span = span});
+	    });
+}
+
+// atom_expr in parser_expr.cpp
+/*
+std::expected<std::unique_ptr<Expr>, dara::error::SyntaxError>
+Parser::atom_expr() {
+    Source backup = *(this->s);
+
+    // int line = this->s->line;
+    // int col = this->s->col;
+
+    size_t start = s->get_current();
+    size_t end;
+
+    if (auto bool_res = boolean_literal(this->s)) {
+        // return std::make_unique<Expr>(
+        //     Expr{.value = BoolExpr{.value = std::move(bool_res.value())},
+        //          .line = line,
+        //          .col = col});
+        end = s->get_current();
+        return std::make_unique<Expr>(
+            Expr{.value = BoolExpr{.value = std::move(bool_res.value())},
+                 .span = Span{start, end}});
+    }
+
+    *s = backup;
+
+    if (auto double_res = double_literal(this->s)) {
+        ///
+        ///return std::make_unique<dara::Expr>(
+        ///    dara::Expr{dara::IntExpr{int_res.value()}});
+        ///
+        // return std::make_unique<Expr>(
+        //     Expr{.value = DoubleExpr{.value =
+        //     std::move(double_res.value())},
+        //          .line = line,
+        //          .col = col});
+
+        end = s->get_current();
+        return std::make_unique<Expr>(
+            Expr{.value = DoubleExpr{.value = std::move(double_res.value())},
+                 .span = Span{start, end}});
+    }
+    *s = backup;
+
+    if (auto int_res = integer_literal(this->s)) {
+
+        //return std::make_unique<dara::Expr>(
+        //    dara::Expr{dara::IntExpr{int_res.value()}});
+        //
+        // return std::make_unique<Expr>(
+        //     Expr{.value = IntExpr{.value = std::move(int_res.value())},
+        //          .line = line,
+        //          .col = col});
+
+        end = s->get_current();
+        return std::make_unique<Expr>(
+            Expr{.value = IntExpr{.value = std::move(int_res.value())},
+                 .span = Span{start, end}});
+    }
+    *s = backup;
+
+    if (auto str_res = string_literal(this->s)) {
+        ///
+        ///return std::make_unique<dara::Expr>(
+        ///    dara::Expr{dara::StringExpr{str_res.value()}});
+        //
+        // return std::make_unique<Expr>(
+        //     Expr{.value = StringExpr{.value =
+        //     std::move(str_res.value())},
+        //          .line = line,
+        //          .col = col});
+
+        end = s->get_current();
+        return std::make_unique<Expr>(
+            Expr{.value = StringExpr{.value = std::move(str_res.value())},
+                 .span = Span{start, end}});
+    }
+    *s = backup;
+
+    if (auto char_res = char_literal(this->s)) {
+        end = s->get_current();
+        return std::make_unique<Expr>(
+            Expr{.value = CharExpr{.value = char_res.value()},
+                 .span = Span{start, end}});
+    }
+    *s = backup;
+
+    if (auto id_res = identifier(this->s)) {
+        // return std::make_unique<Expr>(
+        //     Expr{.value = VarExpr{.name = std::move(id_res.value())},
+        //          .line = line,
+        //          .col = col});
+
+        end = s->get_current();
+        return std::make_unique<Expr>(
+            Expr{.value = VarExpr{.name = std::move(id_res.value())},
+                 .span = Span{start, end}});
+    }
+
+    end = s->get_current();
+    *(this->s) = backup;
+
+    return std::unexpected(
+        // this->s->make_error("expected an atom (integer, double, string or
+        // variable)", Span{start, end}));
+        this->s->make_error(
+            "expected an atom (integer, double, string or variable)"));
+}
+*/
 
 /* fn_expr in parser_expr.cpp */
 std::expected<std::unique_ptr<Expr>, dara::error::SyntaxError>
@@ -1063,7 +1390,9 @@ Parser::fn_expr() {
 
 	std::vector<std::unique_ptr<Decl>> body;
 
-	FunctionDepthGuard guard(this->function_depth, this->loop_depth);
+	// FunctionDepthGuard guard(this->function_depth, this->loop_depth);
+
+	auto lambda_guard = this->enter_lambda_body();
 
 	while (!RBrace(this->s) && !this->s->isEnd()) {
 		auto decl_res = this->decl();
@@ -1117,6 +1446,12 @@ std::expected<std::unique_ptr<Expr>, dara::error::SyntaxError> Parser::nud() {
 	//
 
 	Source backup = *(this->s);
+
+	if (Match(this->s)) {
+		*(this->s) = backup;
+		// return bracket_expr();
+		return match_expr();
+	}
 
 	if (LBracket(this->s)) {
 		*(this->s) = backup;

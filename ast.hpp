@@ -44,6 +44,8 @@ struct BoolExpr {
 	bool value;
 };
 
+struct NilExpr {};
+
 /* 変数を扱うExpr */
 /*
 struct AssignExpr {
@@ -81,6 +83,94 @@ struct MapExpr {
 	// std::vector<std::pair<std::pmr::string, std::unique_ptr<Expr>>> elements;
 	std::vector<std::pair<std::string, std::unique_ptr<Expr>>> elements;
 };
+
+// match statement ver 2 
+using LiteralValue = std::variant<bool, double, int, std::string, char, std::monostate>;
+
+struct Pattern;
+
+struct WildcardPattern {};
+
+struct LiteralPattern {
+    LiteralValue value;
+};
+
+struct VarPattern {
+    dara::ast::Identifier name;
+};
+
+struct PathPattern {
+    std::vector<dara::ast::Identifier> segments;
+};
+
+struct TuplePattern {
+    std::vector<std::unique_ptr<Pattern>> elements;
+};
+
+using PatternValue = std::variant<WildcardPattern, LiteralPattern, VarPattern, PathPattern, TuplePattern>;
+
+struct Pattern {
+    PatternValue value;
+    dara::core::Span span;
+};
+
+struct MatchArm {
+    //PatternValue value;
+    //dara::core::Span span;
+    std::unique_ptr<Pattern> pattern;
+    std::unique_ptr<Expr> guard;
+    std::unique_ptr<Expr> body;
+    dara::core::Span span;
+};
+
+struct MatchExpr {
+    std::unique_ptr<Expr> target;
+    std::vector<MatchArm> arms;
+};
+
+// match statement 
+/*
+struct Pattern;
+
+struct WildcardPattern {};
+
+struct LiteralPattern {
+    std::unique_ptr<Expr> value; // 1, -1, 3.14, "ABC", true, 'a'
+};
+
+struct VarPattern {
+    dara::ast::Identifier name; // 1, -1, 3.14, "ABC", true, 'a'
+};
+
+struct EnumMemberPattern {
+    dara::ast::Identifier enum_name;
+    dara::ast::Identifier member_name;
+};
+
+struct TuplePattern {
+    std::vector<std::unique_ptr<Pattern>> elements;
+};
+
+using PatternValue = std::variant<WildcardPattern, LiteralPattern, VarPattern, EnumMemberPattern, TuplePattern>;
+
+struct Pattern {
+    PatternValue value;
+    dara::core::Span span;
+};
+
+struct MatchArm {
+    std::unique_ptr<Pattern> pattern;
+    std::unique_ptr<Expr> guard;
+    std::unique_ptr<Expr> body;
+    dara::core::Span span;
+};
+
+struct MatchExpr {
+    std::unique_ptr<Expr> target;
+    std::vector<MatchArm> arms;
+};
+*/
+
 
 struct ThisExpr {};
 
@@ -183,7 +273,7 @@ struct MixfixRule {
 // };
 
 using ExprValue =
-    std::variant<IntExpr, DoubleExpr, CharExpr, StringExpr, BoolExpr,
+    std::variant<IntExpr, DoubleExpr, CharExpr, StringExpr, BoolExpr, NilExpr,
                  // IdentifierExpr,
                  // AssignExpr,
                  ArrayExpr, TupleExpr, MapExpr, IndexExpr, GetExpr, ThisExpr,
@@ -191,7 +281,7 @@ using ExprValue =
                  CallExpr, FunctionExpr,
                  // VarExpr, InfixOpExpr, PrefixOpExpr, PostfixOpExpr>;
                  VarExpr, InfixOpExpr, PrefixOpExpr, PostfixOpExpr,
-                 LogicalOpExpr>;
+                 LogicalOpExpr, MatchExpr>;
 
 class Expr {
    public:

@@ -1,0 +1,13 @@
+class Person {
+    fn initialize() {
+        print "Initialized!";
+    }
+
+    fn hello() {
+        // ここで「Undefined property 'name'」というエラーになるはず。
+        // 波線（Span）がこの `this.name` の周辺を指していれば成功！
+        print this.name;
+    }
+}
+let p = Person();
+p.hello();

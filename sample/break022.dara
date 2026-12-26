@@ -1,0 +1,13 @@
+// sample/break_err02.dara
+// 期待: 呼び出し元ループを壊さず、関数境界でエラーになること
+fn bad_break() {
+    let local_var = 999;
+    break;
+}
+
+let count = 0;
+while (count < 5) {
+    count++;
+    bad_break();
+}
+print count;

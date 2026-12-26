@@ -1,0 +1,9 @@
+let k = 0;
+while (k < 10) {
+    
+    let dangerousFunc = fn() {
+        //break; 
+    };
+    
+    k = k + 1;
+}

@@ -1,0 +1,5 @@
+// 期待: undefined variable 'UnknownEnum'
+let a = match 1 {
+    | UnknownEnum.A -> 1
+    | _ -> 0
+};

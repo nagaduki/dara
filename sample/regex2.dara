@@ -1,0 +1,18 @@
+// 1. matches() によるパターン判定
+let code = "患者ID: 12345 (内科)";
+print(code.matches("[0-9]{5}"));       // true  (5桁の数字が含まれるか)
+print(code.matches("^[0-9]+$"));       // false (全体が数字のみか -> 完全一致チェック)
+////print("さくら".matches("^\\p{Hiragana}+$")); // true (すべてひらがなか)
+//sc= (Script) または scx= (Script_Extensions) を指定する
+print("さくら".matches("^\\p{sc=Hiragana}+$"));  // true
+print("サクラ".matches("^\\p{sc=Katakana}+$"));  // true
+print("桜".matches("^\\p{sc=Han}+$"));           // true
+// 2. replace_regex() によるキャプチャ置換と日本語文字クラス置換
+let log = "2026-10-24: 体温36.8度、脈拍72回";
+print(log.replace_regex("([0-9]{4})-([0-9]{2})-([0-9]{2})", "$1年$2月$3日"));
+// -> "2026年10月24日: 体温36.8度、脈拍72回"
+
+// 3. 通常の高速な replace() との使い分け
+let file = "report.2026.txt";
+print(file.replace(".", "_"));       // "report_2026_txt" (ドットが記号のまま安全・高速に置換される)
+print(file.replace_regex("\\.", "_")); // "report_2026_txt" (正規表現としてエスケープして置換)

@@ -1,0 +1,24 @@
+print "=== String split() Test ===";
+
+// 1. カンマ区切りの分割
+let csv_data = "apple,banana,cherry";
+let fruits = csv_data.split(",");
+print "CSV Split:";
+print fruits;  // ["apple", "banana", "cherry"]
+print "Length: " + fruits.size;
+print "";
+
+// 2. スペース区切りの分割
+let sentence = "Dara is awesome";
+let words = sentence.split(" ");
+print "Space Split:";
+print words;   // ["Dara", "is", "awesome"]
+print "";
+
+// 3. 空文字での分割（1文字ずつ）
+let word = "hello";
+let chars = word.split("");
+print "Char Split:";
+print chars;   // ["h", "e", "l", "l", "o"]
+
+print "=== Test Finished ===";

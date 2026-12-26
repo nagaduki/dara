@@ -1,0 +1,15 @@
+print clock();
+print now();
+let a = [1,2,3];
+let b = "abc";
+let c = true;
+let add = fn (a, b) { return a+b; };
+print len(a);
+print type(a);
+print type(b);
+print type(add);
+print type(123);
+//assert(type(add) == "vector", "add should be a vector");
+assert(type(add) == "fn", "add should be a vector");
+//assert(type(a) == "vector", "add should be a vector");
+assert(type(a) == "fn", "add should be a vector");

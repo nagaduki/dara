@@ -1,0 +1,163 @@
+// ============================================================
+// PMR / uses-allocator リーク検証テスト
+// ============================================================
+
+// 1. Instance <-> Instance の相互循環（Instance::fields の PMR・長キー検証）
+fn test_instance_mutual_cycle() {
+    class VeryLongNodeClassNameForPmrVerification {
+        let very_long_node_label_field_name = "default_very_long_string_payload_value";
+        let very_long_partner_node_field_name = 0;
+
+        VeryLongNodeClassNameForPmrVerification(label) {
+            this.very_long_node_label_field_name = label;
+        }
+    }
+
+    let first_very_long_node_instance_var =
+        VeryLongNodeClassNameForPmrVerification("first_node_very_long_heap_string_payload");
+    let second_very_long_node_instance_var =
+        VeryLongNodeClassNameForPmrVerification("second_node_very_long_heap_string_payload");
+
+    // 相互参照サイクルを作成（関数終了後も参照カウントが 0 にならない）
+    first_very_long_node_instance_var.very_long_partner_node_field_name =
+        second_very_long_node_instance_var;
+    second_very_long_node_instance_var.very_long_partner_node_field_name =
+        first_very_long_node_instance_var;
+
+    assert(
+        first_very_long_node_instance_var.very_long_partner_node_field_name.very_long_node_label_field_name
+            == "second_node_very_long_heap_string_payload",
+        "mutual cycle reference check failed"
+    );
+}
+
+// 2. Class <-> Environment / Static / Mixin / OverloadedConstructor の全メンバ循環検証
+fn test_class_all_pmr_members_cycle() {
+    class VeryLongBaseClassNameForPmrCheck {
+        let very_long_base_initialized_field_name = 10;
+
+        fn very_long_base_method_name() {
+            return this.very_long_base_initialized_field_name;
+        }
+    }
+
+    class VeryLongMixinClassNameForPmrCheck {
+        let very_long_mixin_initialized_field_name = 20;
+
+        fn very_long_mixin_method_name() {
+            return this.very_long_mixin_initialized_field_name;
+        }
+    }
+
+    // ローカルスコープ内のクラスは、メソッドの closure(Environment) と
+    // 相互参照するため Class <-> Environment サイクルを必ず形成する
+    class VeryLongDerivedClassNameForPmrCheck
+        extends VeryLongBaseClassNameForPmrCheck
+        with VeryLongMixinClassNameForPmrCheck {
+
+        let very_long_uninitialized_field_name;
+        let very_long_derived_init_field_name = 30;
+        let very_long_captured_closure_field_name = 0;
+        let very_long_bound_method_field_name = 0;
+
+        static let very_long_static_counter_field_name = 100;
+        static let very_long_static_instance_holder_field = 0;
+
+        // OverloadedConstructor（arity 0 / 1 / 2）
+        VeryLongDerivedClassNameForPmrCheck() {
+            this.very_long_uninitialized_field_name = 1;
+        }
+
+        VeryLongDerivedClassNameForPmrCheck(x) {
+            this.very_long_uninitialized_field_name = x;
+        }
+
+        VeryLongDerivedClassNameForPmrCheck(x, y) {
+            this.very_long_uninitialized_field_name = x + y;
+        }
+
+        fn very_long_compute_total_method_name(delta) {
+            return this.very_long_base_initialized_field_name
+                 + this.very_long_mixin_initialized_field_name
+                 + this.very_long_derived_init_field_name
+                 + this.very_long_uninitialized_field_name
+                 + delta;
+        }
+
+        fn attach_self_capturing_closure() {
+            let very_long_local_captured_offset_variable = 5;
+            // Instance -> fields -> Function -> closure(Environment) -> this(Instance)
+            this.very_long_captured_closure_field_name = fn(v) {
+                return this.very_long_uninitialized_field_name
+                     + very_long_local_captured_offset_variable
+                     + v;
+            };
+            // バインド済みメソッド自身をフィールドに保存（bind 環境との循環）
+            this.very_long_bound_method_field_name =
+                this.very_long_compute_total_method_name;
+        }
+
+        static fn very_long_static_getter_method_name() {
+            return VeryLongDerivedClassNameForPmrCheck.very_long_static_counter_field_name;
+        }
+    }
+
+    // コンストラクタ 3 種の検証（field_initializers + OverloadedConstructor）
+    let inst0 = VeryLongDerivedClassNameForPmrCheck();
+    let inst1 = VeryLongDerivedClassNameForPmrCheck(7);
+    let inst2 = VeryLongDerivedClassNameForPmrCheck(3, 4);
+
+    assert(inst0.very_long_uninitialized_field_name == 1, "0-arg ctor failed");
+    assert(inst1.very_long_compute_total_method_name(3) == 70, "1-arg ctor/method failed");
+    assert(inst2.very_long_compute_total_method_name(3) == 70, "2-arg ctor/method failed");
+
+    // 継承・Mixin・type・props の検証（Class::name / mixins / members / Instance::fields）
+		print(type(inst2));
+    assert(type(inst2) == "VeryLongDerivedClassNameForPmrCheck", "type() failed");
+    assert(is_a(inst2, VeryLongBaseClassNameForPmrCheck), "is_a(base) failed");
+    assert(is_a(inst2, VeryLongMixinClassNameForPmrCheck), "is_a(mixin) failed");
+    let property_list = props(inst2);
+    assert(len(property_list) > 0, "props() failed");
+
+    // Instance <-> Closure / BoundMethod の循環形成と呼び出し
+    inst2.attach_self_capturing_closure();
+    assert(inst2.very_long_captured_closure_field_name(8) == 20, "self closure failed");
+    assert(inst2.very_long_bound_method_field_name(3) == 70, "bound method field failed");
+
+    // Class -> static_members -> Instance -> cls -> Class の直接循環
+    VeryLongDerivedClassNameForPmrCheck.very_long_static_counter_field_name = 250;
+    VeryLongDerivedClassNameForPmrCheck.very_long_static_instance_holder_field = inst2;
+    assert(
+        VeryLongDerivedClassNameForPmrCheck.very_long_static_getter_method_name() == 250,
+        "static field update failed"
+    );
+}
+
+// 3. 純粋な Environment <-> Closure 自己循環（Environment::variables の長キー PMR 検証）
+fn test_environment_closure_cycle() {
+    let very_long_environment_counter_variable_name = 10;
+    let very_long_self_referential_closure_variable = 0;
+
+    very_long_self_referential_closure_variable = fn(n) {
+        if (n <= 0) {
+            return very_long_environment_counter_variable_name;
+        }
+        return very_long_self_referential_closure_variable(n - 1) + 1;
+    };
+
+    assert(
+        very_long_self_referential_closure_variable(5) == 15,
+        "recursive closure cycle failed"
+    );
+}
+
+// 反復実行してアリーナ消費・循環解放漏れを確実に露出させる
+let iteration_counter_variable = 0;
+while (iteration_counter_variable < 50) {
+    test_instance_mutual_cycle();
+    test_class_all_pmr_members_cycle();
+    test_environment_closure_cycle();
+    iteration_counter_variable += 1;
+}
+
+print "ALL PMR LEAK TESTS PASSED";

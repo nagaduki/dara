@@ -7,17 +7,21 @@
 #include <format>
 #include <memory>
 #include <memory_resource>
+#include <string_view>
+#include <utility>
+#include <variant>
 
 #include "callable.hpp"
 #include "error.hpp"
 #include "interpreter.hpp"
 #include "tuple.hpp"
 #include "value.hpp"
+#include "string.hpp"
 
 #define PRINT_LINE() \
 	std::cout << "Line: " << __LINE__ << " (in " << __FILE__ << ")" << std::endl
 
-using String = std::pmr::string;
+//using String = std::pmr::string;
 
 template <class... Ts>
 struct overloaded : Ts... {
@@ -26,9 +30,18 @@ struct overloaded : Ts... {
 template <class... Ts>
 overloaded(Ts...) -> overloaded<Ts...>;
 
+
 namespace dara::backend {
 
 using namespace dara::ast;
+
+namespace {
+const String* as_string(const Value& val) noexcept {
+	const auto* ptr = std::get_if<std::shared_ptr<const String>>(&val.data);
+	return (ptr && *ptr) ? ptr->get() : nullptr;
+}
+}  // namespace
+
 
 std::expected<Value, dara::error::InterpreterError> get_array_property(
     Interpreter& interpreter, const std::shared_ptr<Array> array,
@@ -255,12 +268,12 @@ std::expected<Value, dara::error::InterpreterError> BuiltinArrayPop::call(
 
 std::expected<Value, dara::error::InterpreterError> BuiltinArrayContains::call(
     Interpreter& interpreter, const std::vector<Value>& arguments) {
-	const auto& arg = arguments.at(0);
 
 	if (arguments.size() != 1) {
 		return std::unexpected(dara::error::InterpreterError(
 		    "contains() expects exactly 1 argument"));
 	}
+	const auto& arg = arguments.at(0);
 
 	const Value& target = arg;
 
@@ -291,12 +304,12 @@ std::expected<Value, dara::error::InterpreterError> BuiltinArrayContains::call(
 
 std::expected<Value, dara::error::InterpreterError> BuiltinArrayIndex::call(
     Interpreter& interpreter, const std::vector<Value>& arguments) {
-	const auto& arg = arguments.at(0);
 
 	if (arguments.size() != 1) {
 		return std::unexpected(dara::error::InterpreterError(
 		    "index() expects exactly 1 argument"));
 	}
+	const auto& arg = arguments.at(0);
 
 	const Value& target = arg;
 
@@ -365,8 +378,10 @@ std::expected<Value, dara::error::InterpreterError> BuiltinArrayMap::call(
 		    "Argument to map() must be a function"));
 	}
 
-	auto mapped_array = std::make_shared<Array>();
-	// auto mapped_array = std::allocate_shared<Array>();
+	//auto mapped_array = std::make_shared<Array>();
+	//// auto mapped_array = std::allocate_shared<Array>();
+
+    auto mapped_array = std::allocate_shared<Array>(interpreter.get_allocator());
 
 	for (const auto& elem : *(this->array)) {
 		auto res = (*callback_ptr)->call(interpreter, {elem});
@@ -394,7 +409,8 @@ std::expected<Value, dara::error::InterpreterError> BuiltinArrayFilter::call(
 		    "Argument to filter() must be a function"));
 	}
 
-	auto filtered_array = std::make_shared<Array>();
+	//auto filtered_array = std::make_shared<Array>();
+	auto filtered_array = std::make_shared<Array>(interpreter.get_allocator());
 
 	for (const auto& elem : *(this->array)) {
 		auto res = (*callback_ptr)->call(interpreter, {elem});
@@ -480,7 +496,8 @@ std::expected<Value, dara::error::InterpreterError> BuiltinArrayJoin::call(
 		if (const auto* char_ptr = std::get_if<char>(&arg_data)) {
 			char_buf[0] = *char_ptr;
 			delimiter = std::string_view(char_buf, 1);
-		} else if (const auto* str_ptr = std::get_if<String>(&arg_data)) {
+		//} else if (const auto* str_ptr = std::get_if<String>(&arg_data)) {
+		} else if (const auto* str_ptr = as_string(arguments.at(0))) {
 			delimiter = std::string_view(str_ptr->data(), str_ptr->size());
 		} else {
 			return std::unexpected(dara::error::InterpreterError(
@@ -488,15 +505,20 @@ std::expected<Value, dara::error::InterpreterError> BuiltinArrayJoin::call(
 		}
 	}
 
-	String result("", interpreter.get_allocator());
+	//String result("", interpreter.get_allocator());
+	const auto alloc = interpreter.get_allocator();
+    String result("", alloc);
 
 	for (size_t i = 0; i < this->array->size(); ++i) {
 		if (i > 0 && !delimiter.empty()) {
 			result.append(delimiter.data(), delimiter.size());
 		}
-		const auto& elem_data = (*this->array)[i].data;
+		//const auto& elem_data = (*this->array)[i].data;
+		const Value& elem = (*this->array)[i];
+        const auto& elem_data = elem.data;
 
-		if (const auto* s_ptr = std::get_if<String>(&elem_data)) {
+		//if (const auto* s_ptr = std::get_if<String>(&elem_data)) {
+		if (const String* s_ptr = as_string(elem)) {
 			result.append(s_ptr->data(), s_ptr->size());
 		} else if (const auto* c_ptr = std::get_if<char>(&elem_data)) {
 			result.push_back(*c_ptr);
@@ -505,7 +527,9 @@ std::expected<Value, dara::error::InterpreterError> BuiltinArrayJoin::call(
 			    "join() requires all array elements to be strings or chars"));
 		}
 	}
-	return Value{.data = std::move(result)};
+	//return Value{.data = std::move(result)};
+	//return Value{.data = std::move(result)};
+    return Value{.data = make_shared_string(alloc, std::move(result))};
 }
 
 std::expected<Value, dara::error::InterpreterError> BuiltinArrayEnumerate::call(

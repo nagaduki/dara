@@ -4,27 +4,82 @@
 #include <expected>
 #include <memory>
 #include <string>
+#include <variant>
 #include <vector>
 
 // #include "callable.hpp"
+#include "class.hpp"
 #include "environment.hpp"
+#include "error.hpp"
 #include "interpreter.hpp"
 
 namespace dara::backend {
 
+template <class... Ts>
+struct overloaded : Ts... {
+	using Ts::operator()...;
+};
+template <class... Ts>
+overloaded(Ts...) -> overloaded<Ts...>;
+
 using namespace dara::ast;
+
+template <typename TargetPtr>
+Result<Value> dispatch_callable(Interpreter& interpreter,
+                                const TargetPtr& target,
+                                const std::vector<Value>& arguments,
+                                const dara::core::Span& span) {
+	if (!target) {
+		return std::unexpected(dara::error::InterpreterError{
+		    "internal error: null callable target", span});
+	}
+	const size_t expected_arity = target->arity();
+	if (arguments.size() != expected_arity &&
+	    expected_arity != VARIADIC_ARITY) {
+		return std::unexpected(dara::error::InterpreterError{
+		    "Expected " + std::to_string(expected_arity) +
+		        " argument but got " + std::to_string(arguments.size()),
+		    span});
+	}
+	auto call_res = target->call(interpreter, arguments);
+	if (!call_res) {
+		return std::unexpected(call_res.error().enrich_span(span));
+	}
+	return call_res;
+}
+
+Result<Value> invoke_callable(Interpreter& interpreter, const Value& callee,
+                              const std::vector<Value>& arguments,
+                              const dara::core::Span& span) {
+	auto guard = interpreter.debug.enter_call(span);
+	return std::visit(
+	    overloaded{
+	        [&](const std::shared_ptr<Callable>& callable) -> Result<Value> {
+		        return dispatch_callable(interpreter, callable, arguments,
+		                                 span);
+	        },
+	        [&](const std::shared_ptr<Class>& cls) -> Result<Value> {
+		        return dispatch_callable(interpreter, cls, arguments, span);
+	        },
+	        [&](const auto&) -> Result<Value> {
+		        return std::unexpected(dara::error::InterpreterError{
+		            "can only call function and classes", span});
+	        },
+	    },
+	    callee.data);
+}
 
 Result<Value> Function::call(Interpreter& interpreter,
                              const std::vector<Value>& arguments) {
 	// auto local_env = std::make_shared<Environment>(this->closure);
 
-    /*
-    auto local_env = std::allocate_shared<Environment>(
+	/*
+	auto local_env = std::allocate_shared<Environment>(
 	    interpreter.get_allocator(), interpreter.get_allocator(),
 	    this->closure);
-    */
-	auto local_env = Environment::create(interpreter.get_allocator(), this->closure);
-
+	*/
+	auto local_env =
+	    Environment::create(interpreter.get_allocator(), this->closure);
 
 	for (size_t i = 0; i < declaration->parameters.size(); ++i) {
 		// local_env->define(declaration->parameters[i].lexeme, arguments[i]);
@@ -66,13 +121,15 @@ std::shared_ptr<Function> Function::bind(
 	// auto env = std::allocate_shared<Environment>(interpreter.get_allocator(),
 	//                                              interpreter.get_allocator(),
 	//                                              this->closure);
-    auto bound_fn = std::allocate_shared<Function>(alloc, this->declaration, std::move(bound_env));
-    bound_fn->is_bound = true;
-    return bound_fn;
+	auto bound_fn = std::allocate_shared<Function>(alloc, this->declaration,
+	                                               std::move(bound_env));
+	bound_fn->is_bound = true;
+	return bound_fn;
 }
 
 // template <typename T>
 // using Result = std::expected<T, dara::error::InterpreterError>;
+/*
 Result<Value> OverloadedFunction::call(Interpreter& interpreter,
                                        const std::vector<Value>& arguments) {
 	size_t arg_count = arguments.size();
@@ -84,7 +141,9 @@ Result<Value> OverloadedFunction::call(Interpreter& interpreter,
 	}
 	return it->second->call(interpreter, arguments);
 }
+*/
 
+/*
 std::shared_ptr<OverloadedFunction> OverloadedFunction::bind(
     Interpreter& interpreter,
     std::shared_ptr<dara::backend::Instance> instance) {
@@ -95,5 +154,6 @@ std::shared_ptr<OverloadedFunction> OverloadedFunction::bind(
 	}
 	return bound;
 }
+*/
 
 }  // namespace dara::backend

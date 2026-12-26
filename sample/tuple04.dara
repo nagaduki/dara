@@ -1,0 +1,13 @@
+
+print "=== 4. 座標・ペア用エイリアス (x, y, z, left, right) ===";
+// 3次元座標タプルとペアタプルのエイリアスプロパティを確認する
+let point3d = (15, -25, 40);
+let pair = ("key_name", 999);
+
+print point3d.x;    // Expected: 15
+print point3d.y;    // Expected: -25
+print point3d.z;    // Expected: 40
+print pair.left;    // Expected: "key_name"
+print pair.right;   // Expected: 999
+
+

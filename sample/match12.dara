@@ -1,0 +1,5 @@
+// 期待: non-exhaustive match expression
+let a = match 5 {
+    | n when n > 10 -> "big"
+    | n when n < 0 -> "neg"
+};

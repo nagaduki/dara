@@ -1,0 +1,11 @@
+//print "=== 9. for-in ループによるタプルのイテレーション ===";
+// タプル内の要素を順番に走査して合計値を計算できることを確認する
+let num_tpl = (100, 200, 300, 400);
+let total = 0;
+
+for (let n in num_tpl) {
+    total += n;
+}
+print total;  // Expected: 1000
+
+print "=== ALL BASIC TUPLE TESTS COMPLETED ===";

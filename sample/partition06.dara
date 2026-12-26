@@ -1,0 +1,16 @@
+// ---------------------------------------------------------
+// 6. String::split_once() の不一致・空パターン（空タプル () の返却）
+// ---------------------------------------------------------
+print "=== 6. String::split_once() 不一致・空パターン ===";
+let no_delim = "hello_world".split_once(":");
+print no_delim;         // Expected: ()
+print no_delim.empty(); // Expected: true
+print no_delim.size();  // Expected: 0
+
+let empty_delim = "hello_world".split_once("");
+print empty_delim;         // Expected: ()
+print empty_delim.empty(); // Expected: true
+
+let empty_target = "".split_once(":");
+print empty_target;         // Expected: ()
+print empty_target.empty(); // Expected: true

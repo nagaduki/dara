@@ -1,0 +1,11 @@
+
+print "=== 2. 添字アクセス t[i] と負のインデックス ===";
+// 正のインデックス（0始まり）と負のインデックス（末尾から -1 始まり）を確認する
+let idx_tpl = ("alpha", "beta", "gamma", "delta");
+
+print idx_tpl[0];   // Expected: "alpha"
+print idx_tpl[2];   // Expected: "gamma"
+print idx_tpl[-1];  // Expected: "delta"
+print idx_tpl[-4];  // Expected: "alpha"
+
+

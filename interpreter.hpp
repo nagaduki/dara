@@ -16,6 +16,7 @@
 #include "builtin.hpp"
 #include "environment.hpp"
 #include "io.hpp"
+#include "debug.hpp"
 
 // template <typename T>
 // using Result = std::expected<T, dara::error::InterpreterError>;
@@ -26,7 +27,9 @@ namespace dara::backend {
 
 class Interpreter {
    public:
-	using BreakpointHandler = std::function<void(Interpreter&)>;
+    DebugContext debug;
+    //dara::core::SourceManager source_manager;
+	//using BreakpointHandler = std::function<void(Interpreter&)>;
 	struct OutputGuard {
 		Interpreter* interpreter;
 		std::ostream* previous_out;
@@ -86,7 +89,7 @@ class Interpreter {
 	      alloc(&arena),
 	      out(&out_stream),
 
-	      globals(std::allocate_shared<Environment>(alloc, alloc, nullptr)),
+	      globals(std::allocate_shared<Environment>( alloc, nullptr)),
 	      env(globals) { /* (*) */
 		this->define_native_classes();
 		this->define_native_functions();
@@ -135,26 +138,27 @@ class Interpreter {
 		return "Interpreter Error: " + err.message;
 	}
 
-	void set_breakpoint_handler(BreakpointHandler handler) {
-		this->breakpoint_handler = std::move(handler);
-	}
+    //
+	//void set_breakpoint_handler(BreakpointHandler handler) {
+	//	this->breakpoint_handler = std::move(handler);
+	//}
 
-	/*
-	void set_last_call_span(dara::core::Span span) {
-	    this->last_call_span = span;
-	}
-	*/
-	void set_last_call_span(std::optional<dara::core::Span> span) {
-		this->last_call_span = span;
-	}
+	///
+	//void set_last_call_span(dara::core::Span span) {
+	//    this->last_call_span = span;
+	//}
+	///
+	//void set_last_call_span(std::optional<dara::core::Span> span) {
+	//	this->last_call_span = span;
+	//}
 
 	// dara::core::Span get_last_call_span() { return
 	// this->last_call_span.value(); }
-	std::optional<dara::core::Span> get_last_call_span() {
-		return this->last_call_span;
-	}
-	// 1129
+	//std::optional<dara::core::Span> get_last_call_span() {
+	//	return this->last_call_span;
+	//}
 
+    /*
 	std::string format_breakpoint_location() {
 		if (!this->last_call_span.has_value()) {
 			return "<unknown>";
@@ -176,12 +180,13 @@ class Interpreter {
 		}
 		return std::format("{}:{}", src->name, line);
 	}
+    */
 
-	void trigger_breakpoint() {
-		if (this->breakpoint_handler) {
-			this->breakpoint_handler(*this);
-		}
-	}
+	//void trigger_breakpoint() {
+	//	if (this->breakpoint_handler) {
+	//		this->breakpoint_handler(*this);
+	//	}
+	//}
 
 	std::optional<Value> get_variable_for_test(const std::string& name) {
 		// return this->env.get()->get(name);
@@ -212,9 +217,9 @@ class Interpreter {
 	// std::shared_ptr<Environment> env = globals;
 	std::shared_ptr<Environment> env;
 	std::vector<std::shared_ptr<Environment>> module_envs;
-	BreakpointHandler breakpoint_handler;
+	//BreakpointHandler breakpoint_handler;
 	uint16_t id = 0;  //(****)
-	std::optional<dara::core::Span> last_call_span;
+	//std::optional<dara::core::Span> last_call_span;
 
 	dara::ast::Result<void> execute_for_iteration(const std::string& var_name,
 	                                              const Value& val,
@@ -234,10 +239,11 @@ class Interpreter {
 	                                     const dara::ast::Expr*); /* 4 */
 	int factorial(int n);
 
+/*
 	dara::ast::Result<Value> invoke_callable(
 	    const Value& callee, const std::vector<Value>& arguments,
 	    const dara::core::Span& span);
-
+*/
 	void define_native_classes() {
 		std::unordered_map<std::string, Value> object_methods;
 		// auto object_class = std::make_shared<dara::runtime::Class>(

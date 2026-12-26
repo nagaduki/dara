@@ -1,0 +1,34 @@
+let a = [1,2,3];
+a.push(4);
+print a[3];
+print a.pop();
+print a.index(2);
+let b = a.size;
+
+print "------" + now() + "-----------";
+
+for (let x in a) { 
+ print x;
+}
+
+a.clear();
+print "------" + "clear" + "-----------";
+
+for (let x in a) { 
+ print x;
+}
+
+let arr = [1, 2, 3];
+
+let doubled = arr.map(fn(x) { return x * 2;});
+
+for (let x in doubled) { 
+ print x;
+}
+
+let doubled = arr.map(fn(x) { if( x > 2 ) { return x;} });
+
+for (let x in doubled) { 
+ print x;
+}
+

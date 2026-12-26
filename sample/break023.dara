@@ -1,0 +1,7 @@
+// ループ内クロージャの break（fn_expr の FunctionDepthGuard を検証）
+while (true) {
+    let f = fn() {
+        break;
+    };
+    break;
+}

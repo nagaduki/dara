@@ -1,0 +1,6 @@
+let y = [1,2,3];
+print y[0]; 
+//print len(y);
+print y.size;
+print y.contains(1);
+//print len;

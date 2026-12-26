@@ -1,0 +1,8 @@
+// ---------------------------------------------------------
+// 4. グローバル関数 zip(a, b) の基本動作とインスタンス版との一致確認
+// ---------------------------------------------------------
+print "=== 4. グローバル関数 zip(a, b) ===";
+let g_zipped2 = zip(keys, vals);
+
+print g_zipped2;               // Expected: [("id", 101), ("name", "Alice"), ("role", "admin")]
+print g_zipped2 == zipped_inst; // Expected: true

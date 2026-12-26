@@ -1,0 +1,140 @@
+// =========================================================
+// Dara Tuple 連携メソッド (enumerate, entries, match_all) 検証スクリプト
+// =========================================================
+
+// ---------------------------------------------------------
+// 段落1: Array::enumerate() の基本動作と要素アクセス確認
+// ---------------------------------------------------------
+print "=== 1. Array::enumerate() 基本テスト ===";
+let fruits = ["apple", "banana", "cherry"];
+let enum_arr = fruits.enumerate();
+
+// 配列全体と要素数の確認: [(0, "apple"), (1, "banana"), (2, "cherry")]
+print enum_arr;
+print enum_arr.size();        // Expected: 3
+
+// 返された各要素（2要素タプル）に対する fst / snd / 添字アクセスの確認
+let first_pair = enum_arr[0];
+print first_pair.fst;         // Expected: 0
+print first_pair.snd;         // Expected: "apple"
+print enum_arr[2][0];         // Expected: 2
+print enum_arr[2][1];         // Expected: "cherry"
+
+// 空配列に対する enumerate() の境界確認
+let empty_arr = [];
+print empty_arr.enumerate();  // Expected: []
+
+
+// ---------------------------------------------------------
+// 段落2: Array::enumerate() と for-in ループおよび値セマンティクスの確認
+// ---------------------------------------------------------
+print "=== 2. Array::enumerate() ループ走査とディープコピー確認 ===";
+let index_sum = 0;
+for (let item in enum_arr) {
+    // item.fst にインデックス、item.snd に要素が入っていることを確認する
+    index_sum += item.fst;
+    print item.snd;
+}
+print index_sum;  // Expected: 3 (0 + 1 + 2)
+
+// ネストされた配列を持つ Array を enumerate した場合の独立性（クローン）確認
+let nested_src = [[10, 20], [30, 40]];
+let nested_enum = nested_src.enumerate();
+
+// 元の内部配列を変更しても、enumerate() 内のタプルが持つ配列は変化しないことを確認する
+nested_src[0].push(99);
+print nested_src[0];       // Expected: [10, 20, 99]
+print nested_enum[0].snd;  // Expected: [10, 20]
+
+
+// ---------------------------------------------------------
+// 段落3: Map::entries() の動作とキー・値ペアの走査確認
+// ---------------------------------------------------------
+print "=== 3. Map::entries() テスト ===";
+let scores = {"alice": 85, "bob": 92, "charlie": 78};
+let entry_list = scores.entries();
+
+print entry_list.size();  // Expected: 3
+
+// Map は内部順序がハッシュに依存する場合があるため、for-in で全エントリを検証する
+let total_score = 0;
+let found_bob = false;
+
+for (let entry in entry_list) {
+    // left / fst でキー文字列、right / snd で値を取得できることを確認する
+    let key = entry.left;
+    let val = entry.right;
+    total_score += val;
+
+    if (key == "bob") {
+        if (val == 92) {
+            found_bob = true;
+        }
+    }
+}
+
+print total_score;  // Expected: 255 (85 + 92 + 78)
+print found_bob;    // Expected: true
+
+// 空マップに対する entries() の境界確認
+let empty_map = {};
+print empty_map.entries();  // Expected: []
+
+
+// ---------------------------------------------------------
+// 段落4: Map::entries() の値セマンティクス（ディープコピー）確認
+// ---------------------------------------------------------
+print "=== 4. Map::entries() ディープコピー確認 ===";
+let list_A = [1, 2];
+let group_map = {"teamA": list_A};
+let group_entries = group_map.entries();
+
+// 元の配列を変更しても、entries() で生成されたタプル内の配列には影響しないことを確認する
+list_A.push(3);
+print group_entries[0].fst;  // Expected: "teamA"
+print group_entries[0].snd;  // Expected: [1, 2]
+
+
+// ---------------------------------------------------------
+// 段落5: String::match_all() による正規表現検索と位置タプルの確認
+// ---------------------------------------------------------
+print "=== 5. String::match_all() 正規表現検索テスト ===";
+// 数字の連続 "[0-9]+" にマッチする箇所をすべて抽出する
+let log_text = "ID:123, Code:45, Val:6789";
+let matches = log_text.match_all("[0-9]+");
+
+print matches.size();  // Expected: 3
+print matches;         // Expected: [("123", 3, 6), ("45", 13, 15), ("6789", 21, 25)]
+
+// 1つ目のマッチ ("123", 3, 6) の各要素を fst(文字列), snd(開始位置), thd(終了位置) で確認する
+let m0 = matches[0];
+print m0.fst;  // Expected: "123"
+print m0.snd;  // Expected: 3
+print m0.thd;  // Expected: 6
+
+// 2つ目のマッチ ("45", 13, 15)
+let m1 = matches[1];
+print m1.fst;  // Expected: "45"
+print m1.snd;  // Expected: 13
+print m1.thd;  // Expected: 15
+
+// 3つ目のマッチ ("6789", 21, 25)
+let m2 = matches[2];
+print m2.fst;  // Expected: "6789"
+print m2.snd;  // Expected: 21
+print m2.thd;  // Expected: 25
+
+
+// ---------------------------------------------------------
+// 段落6: String::match_all() のエッジケース（不一致・空パターン）確認
+// ---------------------------------------------------------
+print "=== 6. String::match_all() エッジケース確認 ===";
+let no_match = log_text.match_all("[a-z]{10}");
+print no_match;         // Expected: []
+print no_match.size();  // Expected: 0
+
+let empty_pat = log_text.match_all("");
+print empty_pat;        // Expected: []
+print empty_pat.size(); // Expected: 0
+
+print "=== ALL TUPLE INTEROP TESTS COMPLETED ===";

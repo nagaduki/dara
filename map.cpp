@@ -1,3 +1,4 @@
+/* map.cpp */
 // #include <algorithm>
 // #include <chrono>
 // #include <format>
@@ -8,6 +9,9 @@
 #include "map.hpp"
 
 #include <memory>
+#include <string_view>
+#include <utility>
+#include <variant>
 
 #include "callable.hpp"
 #include "error.hpp"
@@ -18,7 +22,7 @@
 #define PRINT_LINE() \
 	std::cout << "Line: " << __LINE__ << " (in " << __FILE__ << ")" << std::endl
 
-using String = std::pmr::string;
+//using String = std::pmr::string;
 
 template <class... Ts>
 struct overloaded : Ts... {
@@ -30,6 +34,14 @@ overloaded(Ts...) -> overloaded<Ts...>;
 namespace dara::backend {
 
 using namespace dara::ast;
+
+namespace {
+const String* as_string(const Value& val) noexcept {
+	const auto* ptr = std::get_if<std::shared_ptr<const String>>(&val.data);
+	return (ptr && *ptr) ? ptr->get() : nullptr;
+}
+
+} 
 
 std::expected<Value, dara::error::InterpreterError> get_map_property(
     Interpreter& interpreter, const std::shared_ptr<Map> map,
@@ -95,12 +107,14 @@ std::expected<Value, dara::error::InterpreterError> BuiltinMapHas::call(
 	  }
 	  */
 	// using String = std::pmr::string;
-	const auto* str_ptr = std::get_if<String>(&arg.data);  //(****)
+	//const auto* str_ptr = std::get_if<String>(&arg.data);  
+    const String* str_ptr = as_string(arg);
 	if (!str_ptr) {
 		return std::unexpected(dara::error::InterpreterError(
 		    "first argument to has() must be a string key"));
 	}
-	bool found = this->map->contains(*str_ptr);
+	//bool found = this->map->contains(*str_ptr);
+	bool found = this->map->contains(std::string_view(*str_ptr));
 	// bool found = this->map->contains(&arg.data);
 	//  bool found = ((*this->map).find(*str_ptr) != (*this->map).end());
 
@@ -114,16 +128,22 @@ std::expected<Value, dara::error::InterpreterError> BuiltinMapKeys::call(
 		    dara::error::InterpreterError("Keys() expects 0 arguments"));
 	}
 
-	// auto keys_array =
-	// std::allocate_shared<Array>(interpreter.get_allocator(),
-	// interpreter.get_allocator());
-	auto keys_array = std::allocate_shared<Array>(interpreter.get_allocator());
+	//// auto keys_array =
+	//// std::allocate_shared<Array>(interpreter.get_allocator(),
+	//// interpreter.get_allocator());
+	//auto keys_array = std::allocate_shared<Array>(interpreter.get_allocator());
+
+    const auto alloc = interpreter.get_allocator();
+    auto keys_array = std::allocate_shared<Array>(alloc);
+    keys_array->reserve(this->map->size());
 
 	for (const auto& [key, value] : *this->map) {
-		keys_array->push_back(Value{.data = key});
+		//keys_array->push_back(Value{.data = key});
+		keys_array->push_back(Value{.data = make_shared_string(alloc, std::string_view(key))});
 	}
 
-	return Value{.data = keys_array};
+	//return Value{.data = keys_array};
+	return Value{.data = std::move(keys_array)};
 }
 
 std::expected<Value, dara::error::InterpreterError> BuiltinMapValues::call(
@@ -161,17 +181,21 @@ std::expected<Value, dara::error::InterpreterError> BuiltinMapGet::call(
 	*/
 
 	// using String = std::pmr::string;
-	const auto* key_ptr = std::get_if<String>(&key.data);  //(****)
+	//const auto* key_ptr = std::get_if<String>(&key.data);
+
+    const String* key_ptr = as_string(key);
+
 	if (!key_ptr) {
 		return std::unexpected(dara::error::InterpreterError(
 		    "first argument to get() must be a string key"));
 	}
 
 	// bool found = this->map->contains(*key_ptr);
-	auto it = this->map->find(*key_ptr);
+	//auto it = this->map->find(*key_ptr);
+	auto it = this->map->find(std::string_view(*key_ptr));
 	if (it != this->map->end()) {
-		auto it = this->map->find(*key_ptr);
-		// return Value{.data = it->first};
+		//auto it = this->map->find(*key_ptr);
+		//// return Value{.data = it->first};
 		return it->second;
 	} else {
 		return default_value;
@@ -224,8 +248,9 @@ std::expected<Value, dara::error::InterpreterError> BuiltinMapEntries::call(
 	for (const auto& [key, val] : *(this->map)) {
 		std::pmr::vector<Value> pair_elements(alloc);
 		pair_elements.reserve(2);
-		String cloned_key(key.c_str(), alloc);
-		pair_elements.push_back(Value{.data = std::move(cloned_key)});
+		//String cloned_key(key.c_str(), alloc);
+		//pair_elements.push_back(Value{.data = std::move(cloned_key)});
+        pair_elements.push_back(Value{.data = make_shared_string(alloc, std::string_view(key))});
 		pair_elements.push_back(val.clone(alloc));
 
 		auto entry_tuple =

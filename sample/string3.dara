@@ -1,0 +1,9 @@
+let text = "Hello Dara Language";
+print(text.to_upper()); // "HELLO DARA LANGUAGE"
+print(text.to_lower()); // "hello dara language"
+
+// メソッドチェーンのテスト
+let formatted = "  Dara Script  ".trim().to_lower();
+print(formatted);
+let formatted2 = "  Dara Script あ         ".trim().to_lower();
+print(formatted2);

@@ -1,0 +1,18 @@
+class Point {
+    let x = 0;
+    let y = 0;
+
+    fn Point(v) {
+        this.x = v;
+        this.y = v;
+    }
+
+    fn Point(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+}
+
+let pt1 = Point(10);     // OK (1引数)
+let pt2 = Point(10, 20); // OK (2引数)
+let pt3 = Point();       // ❌ Error: no matching constructor for class 'Point' taking 0 arguments

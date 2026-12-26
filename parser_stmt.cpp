@@ -14,6 +14,8 @@
 
 using namespace dara::combinator;
 using namespace dara::lexer;
+using namespace dara::core;
+using namespace dara::ast;
 
 // 現在のファイル名と行番号を出力するマクロ
 #define PRINT_LINE() \
@@ -148,6 +150,7 @@ Parser::assign_stmt(std::unique_ptr<Expr> lhs) {
 }
 
 /* in parser_stmt.cpp */
+/*
 std::expected<std::unique_ptr<Stmt>, dara::error::SyntaxError>
 Parser::add_assign_stmt(std::unique_ptr<Expr> lhs) {
 	size_t start = lhs->span.start;
@@ -191,7 +194,7 @@ Parser::add_assign_stmt(std::unique_ptr<Expr> lhs) {
 	        }},
 	    lhs->value);
 }
-
+*/
 std::expected<std::unique_ptr<Stmt>, dara::error::SyntaxError>
 Parser::compound_assign_stmt(std::unique_ptr<Expr> lhs, InfixOperator op) {
 	size_t start = lhs->span.start;
@@ -269,7 +272,7 @@ std::unexpected(s->make_error("not '{'"));
 
 /* block_stmt in parser_stmt.cpp */
 std::expected<std::unique_ptr<Stmt>, dara::error::SyntaxError>
-//Parser::brace_stmt() {
+// Parser::brace_stmt() {
 Parser::block_stmt() {
 	size_t start = s->get_current();
 	// int line = s->line;
@@ -306,12 +309,13 @@ Parser::block_stmt() {
 }
 
 /* else_stmt in parse_stmt.cpp */
+/*
 std::expected<std::unique_ptr<Stmt>, dara::error::SyntaxError>
 Parser::else_stmt() {
 	// size_t start = s->get_current();
 	//  int line = this->s->line;
 	//  int col = this->s->col;
-	//auto then_res = this->brace_stmt();
+	// auto then_res = this->brace_stmt();
 	auto then_res = this->block_stmt();
 	if (!then_res) {
 		return std::unexpected(then_res.error());  //(***)
@@ -320,6 +324,7 @@ Parser::else_stmt() {
 	// s->make_error("Invalid assignment target.", lhs->span));
 	return then_res;
 }
+*/
 
 /* parse_if_stmt */
 std::expected<std::unique_ptr<Stmt>, dara::error::SyntaxError>
@@ -341,7 +346,7 @@ Parser::if_stmt() {
 		return std::unexpected(condition_res.error());
 	}
 
-	//auto then_res = this->brace_stmt();
+	// auto then_res = this->brace_stmt();
 	auto then_res = this->block_stmt();
 	if (!then_res) {
 		return std::unexpected(then_res.error());
@@ -349,7 +354,7 @@ Parser::if_stmt() {
 
 	std::unique_ptr<Stmt> else_res = nullptr;
 	if (Else(this->s)) {
-		//auto else_block_res = this->brace_stmt();  //(*)
+		// auto else_block_res = this->brace_stmt();  //(*)
 		auto else_block_res = this->block_stmt();  //(*)
 		if (!else_block_res) return std::unexpected(else_block_res.error());
 		else_res = std::move(else_block_res.value());
@@ -379,9 +384,10 @@ Parser::while_stmt() {
 		return std::unexpected(condition_res.error());
 	}
 
-	LoopDepthGuard guard(this->loop_depth);
+	// LoopDepthGuard guard(this->loop_depth);
+	auto loop_guard = this->enter_loop();
 
-	//auto body_res = this->brace_stmt();
+	// auto body_res = this->brace_stmt();
 	auto body_res = this->block_stmt();
 	if (!body_res) {
 		return std::unexpected(body_res.error());
@@ -418,7 +424,7 @@ Parser::forin_stmt() {
 		return std::unexpected(
 		    // this->s->make_error("Expected variable name.", Span{start,
 		    // end}));
-		    this->s->make_error("Expected variable name."));
+		    this->s->make_error("expected variable name."));
 	}
 
 	// std::string var_name = var_name_res.value();
@@ -443,9 +449,10 @@ Parser::forin_stmt() {
 		    "Expected ')' after loop iterable."));
 	}
 
-	LoopDepthGuard guard(this->loop_depth);
+	// LoopDepthGuard guard(this->loop_depth);
+	auto loop_guard = this->enter_loop();
 
-	//auto body_res = this->brace_stmt();
+	// auto body_res = this->brace_stmt();
 	auto body_res = this->block_stmt();
 	if (!body_res) {
 		return std::unexpected(body_res.error());
@@ -523,6 +530,11 @@ Parser::return_stmt() {
 		    s->make_error("not 'return' at the beginning of return statement"));
 	}
 
+	if (!this->in_lambda()) {
+		return std::unexpected(
+		    this->s->make_error("cannnot use 'return' outside of a lambda"));
+	}
+
 	if (Semicolon(this->s)) {
 		// PRINT_LINE();
 		size_t end = s->get_current();
@@ -568,7 +580,8 @@ Parser::break_stmt() {
 		    s->make_error("not 'break' at the beginning of break statement"));
 	}
 
-	if (this->loop_depth == 0) {
+	//if (this->loop_depth == 0) {
+	if (!this->in_loop()) {
 		// PRINT_LINE();
 		return std::unexpected(
 		    this->s->make_error("cannot use 'break' outside of a loop"));
@@ -593,7 +606,8 @@ Parser::continue_stmt() {
 		    "not 'continue' at the beginning of continue statement"));
 	}
 
-	if (this->loop_depth == 0) {
+	//if (this->loop_depth == 0) {
+	if (!this->in_loop()) {
 		// PRINT_LINE();
 		return std::unexpected(
 		    this->s->make_error("cannot use 'continue' outside of a loop"));
@@ -628,7 +642,7 @@ std::expected<std::unique_ptr<Stmt>, dara::error::SyntaxError> Parser::stmt() {
 
 	if (LBrace(this->s)) {
 		*(this->s) = backup;
-		//return this->brace_stmt();
+		// return this->brace_stmt();
 		return this->block_stmt();
 	}
 
@@ -690,7 +704,7 @@ std::expected<std::unique_ptr<Stmt>, dara::error::SyntaxError> Parser::stmt() {
 
 	if (Break(this->s)) {
 		*(this->s) = backup;
-	    return this->break_stmt();
+		return this->break_stmt();
 	}
 
 	if (Continue(this->s)) {
@@ -705,7 +719,7 @@ std::expected<std::unique_ptr<Stmt>, dara::error::SyntaxError> Parser::stmt() {
 
 	auto expr = std::move(expr_res.value());  //(***)
 
-    Source backup_after_expr = *(this->s);
+	Source backup_after_expr = *(this->s);
 	/*
 	// i++
 	auto post_inc = Inc(this->s);

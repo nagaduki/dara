@@ -1,0 +1,21 @@
+
+// =========================================================
+// Dara zip (インスタンスメソッド & グローバル組み込み関数) 検証スクリプト
+// =========================================================
+
+// ---------------------------------------------------------
+// 1. インスタンスメソッド a.zip(b) の基本動作
+// ---------------------------------------------------------
+print "=== 1. インスタンスメソッド a.zip(b) 基本動作 ===";
+let keys = ["id", "name", "role"];
+let vals = [101, "Alice", "admin"];
+let zipped_inst = keys.zip(vals);
+
+print zipped_inst;         // Expected: [("id", 101), ("name", "Alice"), ("role", "admin")]
+print zipped_inst.size();  // Expected: 3
+
+print zipped_inst[0].left;   // Expected: "id"
+print zipped_inst[0].right;  // Expected: 101
+print zipped_inst[1].fst;    // Expected: "name"
+print zipped_inst[1].snd;    // Expected: "Alice"
+

@@ -110,8 +110,7 @@ Result<Value> Interpreter::load_module(const std::string& path) {
 	// auto module_env = std::make_shared<Environment>(this->globals);
 	auto module_env =
 	    // std::allocate_shared<Environment>(this->alloc, this->globals);
-	    std::allocate_shared<Environment>(this->alloc, this->alloc,
-	                                      this->globals);
+	    std::allocate_shared<Environment>(this->alloc, this->globals);
 	this->module_envs.push_back(module_env);
 
 	auto previous_env = this->env;
@@ -148,25 +147,25 @@ Result<Value> Interpreter::load_module(const std::string& path) {
 // 1113
 // helper function
 Value Interpreter::ensure_value_semantics(const Value& original_val) {
-    /*
+	/*
 	Value new_val = original_val;
 	if (auto* arr_ptr =
 	        std::get_if<std::shared_ptr<Array>>(&original_val.data)) {
-		new_val.data = std::allocate_shared<Array>(this->alloc, **arr_ptr);
+	    new_val.data = std::allocate_shared<Array>(this->alloc, **arr_ptr);
 	} else if (auto* map_ptr =
 	               std::get_if<std::shared_ptr<Map>>(&original_val.data)) {
-		new_val.data = std::allocate_shared<Map>(this->alloc, **map_ptr);
+	    new_val.data = std::allocate_shared<Map>(this->alloc, **map_ptr);
 	} else if (auto* inst_ptr =
 	               std::get_if<std::shared_ptr<Instance>>(&original_val.data)) {
-		// do nothing
+	    // do nothing
 	}
-    else if (auto* tpl_ptr =
+	else if (auto* tpl_ptr =
 	               std::get_if<std::shared_ptr<Tuple>>(&original_val.data)) {
-		new_val.data = std::allocate_shared<Tuple>(this->alloc, **tpl_ptr);
+	    new_val.data = std::allocate_shared<Tuple>(this->alloc, **tpl_ptr);
 	}
 	return new_val;
-    */
-    return original_val.clone(this->alloc);
+	*/
+	return original_val.clone(this->alloc);
 }
 
 /* Interpreter::visit_program */

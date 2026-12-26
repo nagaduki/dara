@@ -2,6 +2,7 @@
 // #pragma once
 
 #include <cstdint>
+#include <format>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -139,10 +140,23 @@ Result<void> Interpreter::visit_decl(const Decl* decl) {
 		                                      super->field_initializers.end());
 		        }
 		        */
-
+		        // 1220
 		        if (super) {
-			        members = super->members;
-			        field_initializers = super->field_initializers;
+			        // members = super->members;
+			        members.reserve(super->members.size());
+			        for (const auto& [k, v] : super->members) {
+				        members.emplace(std::string(k.data(), k.size()), v);
+			        }
+			        field_initializers.reserve(
+			            super->field_initializers.size());
+			        for (const auto& [field_name, init_expr] :
+			             super->field_initializers) {
+				        field_initializers.emplace_back(
+				            std::string(field_name.data(), field_name.size()),
+				            init_expr);
+			        }
+
+			        // field_initializers = super->field_initializers;
 		        }
 
 		        std::unordered_set<std::string> mixin_methods;
@@ -168,36 +182,52 @@ Result<void> Interpreter::visit_decl(const Decl* decl) {
 			        */
 			        for (const auto& [member_name, member_value] :
 			             mixin->members) {
-				        auto it = members.find(member_name);
+				        // auto it = members.find(member_name);
+				        std::string key(member_name.data(), member_name.size());
+				        auto it = members.find(key);
 				        if (it != members.end()) {
 					        if (is_field_val(it->second) ||
 					            is_field_val(member_value)) {
 						        return std::unexpected(
 						            dara::error::InterpreterError(
-						                "conflicting field '" + member_name +
-						                    "' from mixin '" + mixin->name +
-						                    "' in class '" + d.name.lexeme +
-						                    "'",
+						                std::format(
+						                    "conflicting field '{}' from mixin "
+						                    "'{}' in class '{}",
+						                    key, mixin->name_view(),
+						                    d.name.lexeme),
 						                decl->span));
 					        }
-					        if (mixin_methods.contains(member_name)) {
+					        // if (mixin_methods.contains(member_name)) {
+					        if (mixin_methods.contains(key)) {
 						        return std::unexpected(
 						            dara::error::InterpreterError(
-						                "confilict method '" + member_name +
-						                    "' between mixins in class '" +
-						                    d.name.lexeme + "'",
+						                std::format(
+						                    "confilict method '{}' between "
+						                    "mixins in class ''",
+						                    key, d.name.lexeme),
 						                decl->span));
 					        }
 				        }
 				        if (!is_field_val(member_value)) {
-					        mixin_methods.insert(member_name);
+					        // mixin_methods.insert(member_name);
+					        mixin_methods.insert(key);
 				        }
 				        // must insert item to member
-				        members[member_name] = member_value;
+				        // members[member_name] = member_value;
+				        members[std::move(key)] = member_value;
 			        }
-			        field_initializers.insert(field_initializers.end(),
-			                                  mixin->field_initializers.begin(),
-			                                  mixin->field_initializers.end());
+			        // field_initializers.insert(field_initializers.end(),
+			        //                           mixin->field_initializers.begin(),
+			        //                           mixin->field_initializers.end());
+			        field_initializers.reserve(
+			            field_initializers.size() +
+			            mixin->field_initializers.size());
+			        for (const auto& [field_name, init_expr] :
+			             mixin->field_initializers) {
+				        field_initializers.emplace_back(
+				            std::string(field_name.data(), field_name.size()),
+				            init_expr);
+			        }
 		        }
 		        /*
 		        for (const auto& field_decl : d.fields) {
@@ -235,7 +265,8 @@ Result<void> Interpreter::visit_decl(const Decl* decl) {
 			        }
 		        }
 
-		        OverloadedConstructor constructors;
+		        //OverloadedConstructor constructors;
+		        OverloadedConstructor constructors(this->alloc);
 		        // std::unordered_set<std::string, Value> this_methods;
 		        std::unordered_set<std::string> this_methods;
 
@@ -553,7 +584,7 @@ Result<void> Interpreter::visit_decl(const Decl* decl) {
 		        //		        auto enum_def =
 		        // std::allocate_shared<dara::backend::EnumDef>(
 		        //		            this->alloc, d.name.lexeme,
-		        //std::move(member_names));
+		        // std::move(member_names));
 		        this->env->define(d.name.lexeme, Value{enum_def});
 
 		        return {};

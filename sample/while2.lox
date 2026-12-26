@@ -1,0 +1,16 @@
+let x = 1;
+
+while x < 10 {
+	print x;
+	if ( x == 3 ) { print "AAABBB"; }
+	x++;
+}
+
+let y = 10;
+while y < 0 {
+	print y;
+	if ( y == 3 ) { print "AAABBB"; }
+	y--;
+}
+
+

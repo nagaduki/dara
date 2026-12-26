@@ -1,0 +1,12 @@
+class Dog {let name;}
+let dog = Dog();
+
+// 1. type() や props() が「メソッド」として呼べるか！
+//print dog.type();   // "Dog" (またはそれに類する型名)が出力されるはず
+print type(dog);   // "Dog" (またはそれに類する型名)が出力されるはず
+print props(dog);  // フィールドやメソッドの一覧が出力されるはず
+
+// 2. 暗黙の Object 継承と is 演算子の連携！
+print dog is Object; // true が出力されるはず
+print dog === Object; // true が出力されるはず
+

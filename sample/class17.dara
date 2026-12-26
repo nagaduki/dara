@@ -1,0 +1,26 @@
+class Person {
+    static let total_created = 0; // static フィールド
+    //let total_created = 0; // static フィールド
+    let person_id = 0;
+    let name = "";
+
+    fn Person(name) {
+        Person.total_created += 1; // static フィールドの複合代入
+        //this.total_created += 1; // static フィールドの複合代入
+        this.person_id = Person.total_created;
+        //this.person_id = this.total_created;
+        this.name = name;
+    }
+
+    static fn summary() {
+        print "Total persons created: " + Person.total_created;
+        //print "Total persons created: " + this.total_created;
+    }
+}
+
+let p1 = Person("Alice");
+let p2 = Person("Bob");
+
+print p1.person_id + ": " + p1.name; // "1: Alice"
+print p2.person_id + ": " + p2.name; // "2: Bob"
+Person.summary();             // "Total persons created: 2"

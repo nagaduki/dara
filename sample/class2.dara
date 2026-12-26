@@ -1,0 +1,17 @@
+class Person {
+		let name;
+		let age;
+    //fn initialize(name, age) {
+		fn Person (name, age) {
+        this.name = name;
+        this.age = age;
+        print "Initialized " + this.name;
+    }
+
+    fn info() {
+        print this.name + " is " + this.age + " years old.";
+    }
+}
+
+let p = Person("Alice", 25);
+p.info();

@@ -1,0 +1,18 @@
+class Person {
+    let name;
+    let age;
+
+    fn Person(name, age) {
+        this.name = name;
+        this.age = age;
+    }
+
+    fn Person(name, age, sex) {
+        this.name = name;
+        this.age = age;
+        this.sex = sex; // ❌ ここでエラー！
+    }
+}
+
+let p = Person("Alice", 25);           // OK
+let q = Person("Alice", 25, "female"); // Error: Undefined field 'sex' on class 'Person'

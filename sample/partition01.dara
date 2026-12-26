@@ -1,0 +1,23 @@
+
+// =========================================================
+// Dara Array::partition() & String::split_once() 検証スクリプト
+// =========================================================
+
+// ---------------------------------------------------------
+// 1. Array::partition() の基本動作
+// ---------------------------------------------------------
+print "=== 1. Array::partition() 基本動作 ===";
+let numbers = [12, 5, 8, 21, 30, 3, 15];
+
+// 10以上のグループ (fst / left) と 10未満のグループ (snd / right) に分割する
+let groups = numbers.partition(fn(n) {
+    return n >= 10;
+});
+
+print groups;             // Expected: ([12, 21, 30, 15], [5, 8, 3])
+print groups.size();      // Expected: 2
+print groups.fst;         // Expected: [12, 21, 30, 15]
+print groups.snd;         // Expected: [5, 8, 3]
+print groups.left.size(); // Expected: 4
+print groups.right.size();// Expected: 3
+

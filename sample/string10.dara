@@ -1,0 +1,9 @@
+let text = "こんにちは世界、広い世界！";
+
+// 1. index_of() のテスト（バイト位置ではなく文字位置が返る）
+print(text.index_of("世界"));     // 5 ("こんにちは" の5文字の次)
+print(text.index_of("Dara"));     // -1 (見つからない場合)
+
+// 2. replace() のテスト
+print(text.replace("世界", "Dara")); // "こんにちはDara、広いDara！"
+print(text.replace("、", " / "));    // "こんにちは世界 / 広い世界！"

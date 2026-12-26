@@ -1,0 +1,8 @@
+/* builtin5.dara */
+let math = require("math.dara");
+
+print math.PI;
+print math.add(1,math.PI); 
+
+let s = math.Swimmer();
+s.swim(); // 

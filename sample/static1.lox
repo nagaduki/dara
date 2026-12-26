@@ -1,0 +1,61 @@
+// --- 1. Mixin の定義（状態を持たない純粋な振る舞い） ---
+class Swimmer {
+		// test
+    fn swim() {
+        print this.name + " is swimming in the pond!";
+    }
+		/*  test */
+}
+
+class Flyer {
+    fn fly() {
+        print this.name + " is flying in the sky!";
+    }
+}
+
+class Animal {
+    fn Animal(name) {
+        this.name = name;
+    }
+}
+
+
+
+class Duck extends Animal with Swimmer, Flyer {
+		let name;    
+		let color;    
+    Duck(name, color) {
+        this.name = name;
+        this.color = color;
+    }
+
+    static fn create_mallard() {
+        return Duck("Mallard", "Green"); 
+    }
+
+    fn quack() {
+        print this.color + " duck " + this.name + " says: Quack!";
+    }
+}
+
+
+let donald = Duck("Donald", "White");
+donald.quack(); 
+
+// 2. Mixin から受け継いだメソッドの実行（this も正しくバインドされているか）
+donald.swim(); // 出力期待値: "Donald is swimming in the pond!"
+donald.fly();  // 出力期待値: "Donald is flying in the sky!"
+
+// 3. static メソッドの呼び出し
+let wild_duck = Duck.create_mallard();
+wild_duck.quack(); 
+// 出力期待値: "Green duck Mallard says: Quack!"
+
+// 4. 型の判定 
+print "--- Type Checks ---";
+print is_a(donald, Duck);     // true
+print is_a(donald, Animal);   // true (親クラス)
+print is_a(donald, Swimmer);  // true (Mixin)
+print is_a(donald, Flyer);    // true (Mixin)
+print is_a(donald, Object);   // true (暗黙の継承)
+print donald is Object;   // true (暗黙の継承)

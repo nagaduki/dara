@@ -1,0 +1,52 @@
+class Swimmer {
+    fn swim() {}
+}
+class Flyer {
+    fn fly() {}
+}
+class Animal {
+    fn Animal(name) {
+        this.name = name;
+    }
+}
+
+// 親クラスの継承と Mixin の同時適用
+class Duck extends Animal with Swimmer, Flyer {
+		let name;
+		let color;
+    
+    // コンストラクタ (クラスと同名メソッド)
+    Duck(name, color) {
+        this.name = name;
+        this.color = color;
+    }
+    fn hello() {
+				print this.name;
+				print this.color;
+		}	
+    
+    // ファクトリとしての static メソッド
+    static fn create_mallard() {
+        return Duck("Mallard", "green");
+    }
+}
+
+// static メソッド経由でインスタンスを生成！
+let d = Duck.create_mallard();
+
+// 型の判定テスト (is 演算子)
+let is_duck = d is Duck;
+let is_swimmer = d is Swimmer;
+let is_flyer = d is Flyer;
+let is_animal = d is Animal;
+let is_object = d is Object;
+let is_int = d is 123;
+
+// 初期化されたプロパティの取得
+let d_name = d.name;
+let d_color = d.color;
+
+// Mixin からメソッドを受け継いでいるかのテスト
+//let props_list = d.props();
+let props_list = props(d);
+d.hello();

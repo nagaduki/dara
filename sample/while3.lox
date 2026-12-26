@@ -1,0 +1,13 @@
+fn add (a, b) {
+	let c = a+b;
+	return c;
+}
+
+let y = 10;
+while y > 0 {
+	print y;
+	if ( y == 3 ) { print "AAABBB"; print add(y,y); }
+	y--;
+}
+
+

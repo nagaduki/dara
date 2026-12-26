@@ -1,0 +1,15 @@
+let add = fn (a, b) { 
+	let result = a+b; 
+	let sub = fn (a, b) {
+		return a-b;	
+	};
+	return sub; 
+};
+
+fn sub (a, b) {
+	return a - b;
+}
+
+print add( 1, 2 );
+print sub( 5, 3 );
+

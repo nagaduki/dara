@@ -1,6 +1,7 @@
 /* instance.cpp */
 #include "instance.hpp"
 
+#include <format>
 #include <memory>
 
 #include "ast.hpp"
@@ -17,11 +18,11 @@ constexpr size_t bind_arity(size_t raw_arity) noexcept {
 	return (raw_arity > 0) ? (raw_arity - 1) : 0;
 }
 
-
 using namespace dara::ast;
 
 // get in Instance.cpp //
-Result<Value> Instance::get(Interpreter& interpreter, const std::string& name) {
+Result<Value> Instance::get(Interpreter& interpreter,
+                            const std::string_view name) {
 	// if (this->fields.contains(name)) {
 	// if (this->fields.contains(name)) {
 	//	return fields.at(name);
@@ -70,17 +71,17 @@ Result<Value> Instance::get(Interpreter& interpreter, const std::string& name) {
 				return callable->call(interpreter, args_with_this);
 			};
 			size_t raw_arity = callable->arity();
-            /*
+			/*
 			size_t new_arity =
 			    (raw_arity > 0 && raw_arity != static_cast<size_t>(-1))
 			        ? raw_arity - 1
 			        : 0;
-            */
-            size_t new_arity = bind_arity(callable->arity());
-            /*
+			*/
+			size_t new_arity = bind_arity(callable->arity());
+			/*
 			auto bound_method = std::make_shared<dara::backend::LambdaCallable>(
 			    new_arity, std::move(bound_closure));
-            */
+			*/
 			auto bound_method = std::make_shared<dara::backend::LambdaCallable>(
 			    new_arity, std::move(bound_closure));
 			// return Value{.data = bound_method};
@@ -99,8 +100,8 @@ Result<Value> Instance::get(Interpreter& interpreter, const std::string& name) {
 			// __get__uninitialize_field
 			if (std::holds_alternative<std::monostate>(it->second.data)) {
 				return std::unexpected(dara::error::InterpreterError(
-				    "field '" + name + "' on class '" + this->cls->name +
-				    "' is not initialized"));
+				    std::format("field '{}' on class '{}' is not initialized",
+				                name, this->cls->name_view())));
 			}
 			// __get__user_function__
 			if (auto* callable_ptr =
@@ -151,8 +152,8 @@ Result<Value> Instance::get(Interpreter& interpreter, const std::string& name) {
 			return it->second;
 		}
 	}
-	return std::unexpected(
-	    dara::error::InterpreterError("undefined property '" + name + "'"));
+	return std::unexpected(dara::error::InterpreterError(
+	    std::format("undefined property '{}'", name)));
 }
 /*
 // Value method_val = this->cls->find_method(name);
@@ -214,8 +215,16 @@ return std::unexpected(
 
 */
 
-void Instance::set(const std::string& name, Value value) {
-	fields[name] = std::move(value);
+// void Instance::set(const std::string& name, Value value) {
+void Instance::set(const std::string_view name, Value value) {
+	// fields[name] = std::move(value);
+
+	if (auto it = this->fields.find(name); it != this->fields.end()) {
+		it->second = std::move(value);
+		return;
+	}
+	auto alloc = this->fields.get_allocator();
+	this->fields.emplace(std::pmr::string(name, alloc), std::move(value));
 }
 
 std::vector<std::string> Instance::get_property_names() const {
@@ -223,7 +232,8 @@ std::vector<std::string> Instance::get_property_names() const {
 
 	for (const auto& [name, _] : this->fields) {
 		if (!this->cls || !this->cls->has_method(name)) {
-			names.push_back(name);
+			// names.push_back(name);
+			names.emplace_back(name.data(), name.size());
 		}
 	}
 
@@ -234,10 +244,12 @@ std::vector<std::string> Instance::get_property_names() const {
 			if (std::holds_alternative<std::monostate>(value.data)) {
 				if (!this->fields.contains(name)) {
 					// names.push_back(name + "()");
-					names.push_back(name);
+					// names.push_back(name);
+					names.emplace_back(name.data(), name.size());
 				}
 			} else {
-				names.push_back(name + "()");
+				// names.push_back(name + "()");
+				names.emplace_back(std::format("{}()", std::string_view(name)));
 			}
 		}
 	}

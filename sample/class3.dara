@@ -1,0 +1,37 @@
+// Person
+class Person {
+		let name = "";
+		let count = 0;
+    Person() {
+				this.name = "test"; 
+				this.count = 10;
+        print "hello";
+    }
+		fn hello() { // print name
+			print this.name; //(***)
+		}
+}
+let p = Person();
+p.hello(); 
+
+fn hello2() { print "new function " + this.name ; }
+
+// update
+p.hello = hello2; 
+
+p.hello();
+
+let i = 0;
+i+=2;
+print "i: " + i;
+
+let j = 3;
+j-=2;
+print "日本語j: " + i;
+
+p.count += 10;
+print p.count;
+
+let a = [1, 2, 3];
+
+print clock();

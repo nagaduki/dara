@@ -172,7 +172,7 @@ inline dara::combinator::Rule<std::string> Dec = sym("--");         //(2)
 inline dara::combinator::Rule<std::string> AddAssign = sym("+=");   //(1)
 inline dara::combinator::Rule<std::string> SubAssign = sym("-=");   //(1)
 inline dara::combinator::Rule<std::string> Plus = keyword("+");     //(1)
-inline dara::combinator::Rule<std::string> Minux = keyword("-");    //(2)
+inline dara::combinator::Rule<std::string> Minus = keyword("-");    //(2)
 inline dara::combinator::Rule<std::string> Excl = keyword("!");     //(2)
 inline dara::combinator::Rule<std::string> Return = keyword("return");
 inline dara::combinator::Rule<std::string> This = keyword("this");
@@ -183,6 +183,10 @@ inline dara::combinator::Rule<std::string> Equal = keyword("=");
 inline dara::combinator::Rule<std::string> StrictEqual = keyword("===");
 // inline dara::combinator::Rule<std::string> PreInc = sym("++"); //(1)
 // inline dara::combinator::Rule<std::string> PreDec = sym("--"); //(2)
+inline dara::combinator::Rule<std::string> Match = keyword("match");
+inline dara::combinator::Rule<std::string> When = keyword("when");
+inline dara::combinator::Rule<std::string> Arrow = sym("->");
+inline dara::combinator::Rule<std::string> PipeBar = sym("|");
 
 // 区切り記号
 inline dara::combinator::Rule<char> Comma = sym(',');

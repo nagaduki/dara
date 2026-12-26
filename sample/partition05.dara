@@ -1,0 +1,13 @@
+// ---------------------------------------------------------
+// 5. String::split_once() の境界ケース（先頭・末尾一致で空文字が残るケース）
+// ---------------------------------------------------------
+print "=== 5. String::split_once() 先頭・末尾の区切り ===";
+let leading = "/usr/local/bin".split_once("/");
+print leading;       // Expected: ("", "usr/local/bin")
+print leading.left;  // Expected: ""
+print leading.right; // Expected: "usr/local/bin"
+
+let trailing = "filename.".split_once(".");
+print trailing;       // Expected: ("filename", "")
+print trailing.left;  // Expected: "filename"
+print trailing.right; // Expected: ""

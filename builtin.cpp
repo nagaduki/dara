@@ -1,3 +1,4 @@
+/* builtin.cpp */
 #include "builtin.hpp"
 
 #include <algorithm>
@@ -5,6 +6,9 @@
 #include <format>
 #include <memory>
 #include <memory_resource>
+#include <string>
+#include <string_view>
+#include <utility>
 
 #include "callable.hpp"
 #include "error.hpp"
@@ -15,7 +19,7 @@
 #define PRINT_LINE() \
 	std::cout << "Line: " << __LINE__ << " (in " << __FILE__ << ")" << std::endl
 
-using String = std::pmr::string;
+// using String = std::pmr::string;
 
 template <class... Ts>
 struct overloaded : Ts... {
@@ -27,6 +31,14 @@ overloaded(Ts...) -> overloaded<Ts...>;
 namespace dara::backend {
 
 using namespace dara::ast;
+
+namespace {
+
+const String* as_string(const Value& val) noexcept {
+	const auto* ptr = std::get_if<std::shared_ptr<const String>>(&val.data);
+	return (ptr && *ptr) ? ptr->get() : nullptr;
+}
+}  // namespace
 
 std::expected<Value, dara::error::InterpreterError> BuiltinClock::call(
     Interpreter& interpreter, const std::vector<Value>& arguments) {
@@ -48,10 +60,13 @@ std::expected<Value, dara::error::InterpreterError> BuiltinDate::call(
 	// std::chrono::duration_cast<std::chrono::seconds>(now).count();
 	// String seconds(std::format("{:%Y-%m-%d %H:%M:%S}", local_time),
 	// interpreter.get_allocator()); //(**)
-	String seconds(std::format("{:%Y-%m-%d}", local_time),
-	               interpreter.get_allocator());  //(**)
-
-	return Value{.data = seconds};
+	// String seconds(std::format("{:%Y-%m-%d}", local_time),
+	//               interpreter.get_allocator());  //(**)
+	//
+	// return Value{.data = seconds};
+	return Value{
+	    .data = make_shared_string(interpreter.get_allocator(),
+	                               std::format("{:%Y-%m-%d}", local_time))};
 }
 
 // using String = std::pmr::string;
@@ -66,12 +81,16 @@ std::expected<Value, dara::error::InterpreterError> BuiltinTime::call(
 	// std::chrono::duration_cast<std::chrono::seconds>(now).count();
 	// String seconds(std::format("{:%Y-%m-%d %H:%M:%S}", local_time),
 	// interpreter.get_allocator()); //(**)
-	String seconds(std::format("{:%H:%M:%S}", local_time),
-	               interpreter.get_allocator());  //(**)
+	// String seconds(std::format("{:%H:%M:%S}", local_time),
+	//               interpreter.get_allocator());
 	// String seconds(std::format("{:%Y-%m-%d}", local_time),
 	// interpreter.get_allocator()); //(**)
 
-	return Value{.data = seconds};
+	// return Value{.data = seconds};
+
+	return Value{
+	    .data = make_shared_string(interpreter.get_allocator(),
+	                               std::format("{:%H:%M:%S}", local_time))};
 }
 
 // using String = std::pmr::string;
@@ -84,14 +103,17 @@ std::expected<Value, dara::error::InterpreterError> BuiltinNow::call(
 	    std::chrono::zoned_time{std::chrono::current_zone(), sec_time};
 	// int seconds =
 	// std::chrono::duration_cast<std::chrono::seconds>(now).count();
-	String seconds(std::format("{:%Y-%m-%d %H:%M:%S}", local_time),
-	               interpreter.get_allocator());  //(**)
+	// String seconds(std::format("{:%Y-%m-%d %H:%M:%S}", local_time),
+	//               interpreter.get_allocator());  //(**)
 	// String seconds(std::format("{:%H:%M:%S}", local_time),
 	// interpreter.get_allocator()); //(**) String
 	// seconds(std::format("{:%Y-%m-%d}", local_time),
 	// interpreter.get_allocator()); //(**)
 
-	return Value{.data = seconds};
+	// return Value{.data = seconds};
+	return Value{.data = make_shared_string(
+	                 interpreter.get_allocator(),
+	                 std::format("{:%Y-%m-%d %H:%M:%S}", local_time))};
 }
 
 std::expected<Value, dara::error::InterpreterError> BuiltinLen::call(
@@ -110,67 +132,105 @@ std::expected<Value, dara::error::InterpreterError> BuiltinLen::call(
 	*/
 	return std::visit(
 	    // overloaded{[](const std::shared_ptr<Array& arr) -> Result<Value> {
-	    overloaded{[](const std::shared_ptr<Array> arr) -> Result<Value> {
-		               return Value{static_cast<int>(arr->size())};
-	               },
-	               [](const String& str) -> Result<Value> {
-		               return Value{static_cast<int>(str.length())};
-	               },
-	               [](const std::shared_ptr<Map> map) -> Result<Value> {
-		               return Value{static_cast<int>(map->size())};
-	               },
-	               [](auto&&) -> Result<Value> {
-		               return std::unexpected(dara::error::InterpreterError(
-		                   "Argument must be an Array, Map or String"));
-	               }},
+	    // overloaded{[](const std::shared_ptr<Array> arr) -> Result<Value> {
+	    //               return Value{static_cast<int>(arr->size())};
+	    overloaded{
+	        [](const std::shared_ptr<Array>& arr) -> Result<Value> {
+		        // return Value{static_cast<int>(arr->size())};
+		        return Value{arr ? static_cast<int>(arr->size()) : 0};
+	        },
+	        //[](const String& str) -> Result<Value> {
+	        //    return Value{static_cast<int>(str.length())};
+	        //},
+	        [](const std::shared_ptr<const String>& str) -> Result<Value> {
+		        return Value{str ? static_cast<int>(str->length()) : 0};
+	        },
+	        //[](const std::shared_ptr<Map> map) -> Result<Value> {
+	        //    return Value{static_cast<int>(map->size())};
+	        //},
+	        [](const std::shared_ptr<Map>& map) -> Result<Value> {  //(***)
+		        return Value{map ? static_cast<int>(map->size()) : 0};
+	        },
+	        [](auto&&) -> Result<Value> {
+		        return std::unexpected(dara::error::InterpreterError(
+		            "Argument must be an Array, Map or String"));
+	        }},
 	    arg.data);
 }
 
 std::expected<Value, dara::error::InterpreterError> BuiltinType::call(
     Interpreter& interpreter, const std::vector<Value>& arguments) {
 	const auto& arg = arguments.at(0);
+	const auto alloc = interpreter.get_allocator();
+
 	return std::visit(
+	    // overloaded{
+	    //     [&](int) -> Result<Value> {
 	    overloaded{
 	        [&](int) -> Result<Value> {
-		        return Value{String("Integer", interpreter.get_allocator())};
+		        // return Value{String("Integer", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "Integer")};
 	        },
 	        [&](double) -> Result<Value> {
-		        return Value{String("Double", interpreter.get_allocator())};
+		        // return Value{String("Double", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "Double")};
 	        },
 	        [&](char) -> Result<Value> {
-		        return Value{String("Char", interpreter.get_allocator())};
+		        // return Value{String("Char", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "Char")};
 	        },
 	        [&](bool) -> Result<Value> {
-		        return Value{String("Bool", interpreter.get_allocator())};
+		        // return Value{String("Bool", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "Bool")};
 	        },
-	        [&](std::shared_ptr<dara::backend::Callable>) -> Result<Value> {
-		        return Value{String("Function", interpreter.get_allocator())};
-	        },
-	        [&](std::shared_ptr<dara::backend::Class>) -> Result<Value> {
-		        return Value{String("Class", interpreter.get_allocator())};
-	        },
-	        [&](std::shared_ptr<dara::backend::Instance> instance)
+	        //[&](std::shared_ptr<dara::backend::Callable>&) -> Result<Value> {
+	        [&](const std::shared_ptr<dara::backend::Callable>&)
 	            -> Result<Value> {
-		        return Value{String(instance->get_class()->name.c_str(),
-		                            interpreter.get_allocator())};
+		        // return Value{String("Function",
+		        // interpreter.get_allocator())};
+		        return Value{.data = make_shared_string(alloc, "Function")};
 	        },
-	        [&](const String&) -> Result<Value> {
-		        return Value{String("String", interpreter.get_allocator())};
+	        //[&](std::shared_ptr<dara::backend::Class>) -> Result<Value> {
+	        [&](const std::shared_ptr<dara::backend::Class>&) -> Result<Value> {
+		        // return Value{String("Class", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "Class")};
+	        },
+	        //[&](std::shared_ptr<dara::backend::Instance> instance)
+	        [&](const std::shared_ptr<dara::backend::Instance>& instance)
+	            -> Result<Value> {
+		        // return Value{String(instance->get_class()->name.c_str(),
+		        if (!instance || !instance->get_class()) {
+			        return Value{make_shared_string(alloc, "Unknown")};
+		        }
+		        return Value{// make_shared_string(alloc,
+		                     // "instance->get_class()->name")};
+		                     make_shared_string(
+		                         alloc, instance->get_class()->name_view())};
+	        },
+	        //[&](const String&) -> Result<Value> {
+	        [&](const std::shared_ptr<const String>&) -> Result<Value> {
+		        // return Value{String("String", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "String")};
 	        },
 	        [&](const Array&) -> Result<Value> {
-		        return Value{String("Array", interpreter.get_allocator())};
+		        // return Value{String("Array", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "Array")};
 	        },
-	        [&](const std::shared_ptr<Array>) -> Result<Value> {
-		        return Value{String("Array", interpreter.get_allocator())};
+	        [&](const std::shared_ptr<Array>&) -> Result<Value> {
+		        // return Value{String("Array", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "Array")};
 	        },
 	        [&](const Map&) -> Result<Value> {
-		        return Value{String("Map", interpreter.get_allocator())};
+		        // return Value{String("Map", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "Map")};
 	        },
-	        [&](const std::shared_ptr<Map>) -> Result<Value> {
-		        return Value{String("Map", interpreter.get_allocator())};
+	        [&](const std::shared_ptr<Map>&) -> Result<Value> {
+		        // return Value{String("Map", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "Map")};
 	        },
 	        [&](auto&&) -> Result<Value> {
-		        return Value{String("Unknown", interpreter.get_allocator())};
+		        // return Value{String("Unknown", interpreter.get_allocator())};
+		        return Value{make_shared_string(alloc, "Unknown")};
 	        }},
 	    arg.data);
 }
@@ -226,9 +286,12 @@ std::expected<Value, dara::error::InterpreterError> BuiltinAssert::call(
 	if (!interpreter.is_truthy(arguments[0])) {  //
 		std::string msg = "Assertion failed";
 		// if (auto* str = std::get_if<std::string>(&arguments[1].data)) {
-		if (auto* str = std::get_if<String>(&arguments[1].data)) {
+		// if (auto* str = std::get_if<String>(&arguments[1].data)) {
+		if (const String* str = as_string(arguments[1])) {
 			// PRINT_LINE();
-			msg += ": " + *str;
+			// msg += ": " + *str;
+			msg += ": ";
+			msg += std::string_view(*str);
 		}
 		// PRINT_LINE();
 		return std::unexpected(dara::error::InterpreterError(msg));
@@ -283,13 +346,15 @@ std::expected<Value, dara::error::InterpreterError> BuiltinProps::call(
 		while (current_class != nullptr) {
 			// for (const auto& [name, method] : current_class->methods) {
 			for (const auto& [name, method] : current_class->members) {
-				prop_names.insert(name);
+				// prop_names.insert(name);
+				prop_names.emplace(name.data(), name.size());
 			}
 
 			for (const auto& mixin : current_class->mixins) {
 				// for (const auto& [name, method] : mixin->methods) {
 				for (const auto& [name, method] : mixin->members) {
-					prop_names.insert(name);
+					// prop_names.insert(name);
+					prop_names.emplace(name.data(), name.size());
 				}
 			}
 
@@ -297,15 +362,24 @@ std::expected<Value, dara::error::InterpreterError> BuiltinProps::call(
 		}
 		// std::vector<Value> result_array;
 
-		Array result_array;
+		// Array result_array;
+		// Array result_array(interpreter.get_allocator());
+		const auto alloc = interpreter.get_allocator();
+		Array result_array(alloc);
+		result_array.reserve(prop_names.size());
+
 		for (const auto& name : prop_names) {
-			String pmr_name(name.c_str(), interpreter.get_allocator());
-			result_array.push_back(Value{.data = pmr_name});
+			// String pmr_name(name.c_str(), interpreter.get_allocator());
+			// result_array.push_back(Value{.data = pmr_name});
+			result_array.push_back(
+			    Value{.data = make_shared_string(alloc, name)});
 		}
 
-		auto array_ptr = std::allocate_shared<Array>(
-		    interpreter.get_allocator(), std::move(result_array));
+		// auto array_ptr = std::allocate_shared<Array>(
+		//     interpreter.get_allocator(), std::move(result_array));
 
+		auto array_ptr =
+		    std::allocate_shared<Array>(alloc, std::move(result_array));
 		return Value{.data = std::move(array_ptr)};
 		// return Value{.data = prop_names};
 	}
@@ -317,15 +391,20 @@ std::expected<Value, dara::error::InterpreterError> BuiltinProps::call(
 std::expected<Value, dara::error::InterpreterError> BuiltinId::call(
     Interpreter& interpreter, const std::vector<Value>& arguments) {
 	const auto& arg = arguments.at(0);
+	const auto alloc = interpreter.get_allocator();
 
 	if (auto* instance =
 	        std::get_if<std::shared_ptr<dara::backend::Instance>>(&arg.data)) {
 		// return Value{.data = std::format("{:p}", (void*)instance->get())};
-		return Value{String(std::format("{:p}", (void*)instance->get()),
-		                    interpreter.get_allocator())};
+		// return Value{String(std::format("{:p}", (void*)instance->get()),
+		//                    interpreter.get_allocator())};
+		return Value{.data = make_shared_string(
+		                 alloc, std::format("{:p}", (void*)instance->get()))};
 	}
 	// return Value{.data = std::string("not a reference type")};
-	return Value{String("not a reference type", interpreter.get_allocator())};
+	// return Value{String("not a reference type",
+	// interpreter.get_allocator())};
+	return Value{.data = make_shared_string(alloc, "not a reference type")};
 }
 
 bool BuiltinIs_A::check_inheritance(
@@ -386,12 +465,15 @@ std::expected<Value, dara::error::InterpreterError> BuiltinIs_Proper::call(
 
 std::expected<Value, dara::error::InterpreterError> BuiltinRequire::call(
     Interpreter& interpreter, const std::vector<Value>& arguments) {
-	if (!std::holds_alternative<String>(arguments[0].data)) {  //(*)
+	// if (!std::holds_alternative<String>(arguments[0].data)) {
+	const String* pmr_path = as_string(arguments[0]);
+	if (!pmr_path) {
 		return std::unexpected(
 		    dara::error::InterpreterError("require() expects a string path"));
 	}
-	const String& pmr_path = std::get<String>(arguments[0].data);
-	std::string req_path_str(pmr_path.c_str());
+	// const String& pmr_path = std::get<String>(arguments[0].data);
+	// std::string req_path_str(pmr_path.c_str());
+	std::string req_path_str(pmr_path->data(), pmr_path->size());
 
 	// std::string path = std::get<std::string>(arguments[0].data);
 	// std::string req_path_str = std::get<std::string>(arguments[0].data);
@@ -468,18 +550,14 @@ std::expected<Value, dara::error::InterpreterError> BuiltinZip::call(
 	return Value{.data = std::move(result_array)};
 }
 
-
-
-
 std::expected<Value, dara::error::InterpreterError> BuiltinBreakPoint::call(
     Interpreter& interpreter, const std::vector<Value>& arguments) {
 	if (!arguments.empty()) {
 		return std::unexpected(dara::error::InterpreterError(
 		    "breakpoint() expects exactly 0 arguments"));
 	}
-    interpreter.trigger_breakpoint();
+	interpreter.debug.trigger_breakpoint(interpreter);
 	return Value{.data = std::monostate{}};
 }
-
 
 }  // namespace dara::backend

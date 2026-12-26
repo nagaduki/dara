@@ -1,0 +1,6 @@
+let arr = [10, 20, 30]; 
+for (let x in arr) 
+{ 
+	print x; 
+	break;
+}

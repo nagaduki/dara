@@ -1,0 +1,158 @@
+// sample/phase2_edge_cases.dara
+// Phase 2 (パイプライン演算子 |> / 演算子オーバーロード fn operator) エッジケース検証
+
+fn check(label, cond) {
+    if (cond) {
+        print "[PASS] " + label;
+    } else {
+        print "[FAIL] " + label;
+    }
+}
+
+// ==========================================
+// 1. パイプライン演算子の優先順位と左結合
+// ==========================================
+fn double_val(x) { return x * 2; }
+fn sub(a, b)     { return a - b; }  // 第1引数挿入の順序確認（非可換演算）
+
+// (3 + 2) |> double_val == 10  → 算術(60) > パイプ(54) > 比較(40)
+check("pipe precedence with + and ==", (3 + 2 |> double_val == 10));
+
+// 10 |> sub(3) は sub(10, 3) == 7（sub(3, 10) == -7 ではないこと）
+check("pipe inserts as 1st arg (non-commutative)", (10 |> sub(3) == 7));
+
+// 左結合: ((20 |> sub(5)) |> sub(3)) == 12
+check("pipe left-associativity", (20 |> sub(5) |> sub(3) == 12));
+
+// 比較・論理演算子との混在
+check("pipe with > and and", (4 |> double_val > 7 and 3 |> sub(1) == 2));
+
+// ==========================================
+// 2. パイプラインの多様な右辺（メソッド・ラムダ・配列要素）
+// ==========================================
+class Accumulator {
+    let base = 0;
+
+    fn Accumulator(b) {
+        this.base = b;
+    }
+
+    // x |> acc.calc(y) → acc.calc(x, y) となり this が acc のまま保たれるか
+    fn calc(x, y) {
+        return this.base + x * y;
+    }
+}
+
+let acc = Accumulator(100);
+check("pipe into bound method preserves this", (5 |> acc.calc(3) == 115));
+
+// 右辺がラムダ式（無名関数）
+check("pipe into lambda", (6 |> fn (x) { return x * x; } == 36));
+
+// 右辺が配列内の関数（IndexExpr）
+let funcs = [
+    fn (x) { return x + 1; },
+    fn (x) { return x * 10; }
+];
+check("pipe into indexed function", (4 |> funcs[0] |> funcs[1] == 50));
+
+// ==========================================
+// 3. 演算子オーバーロードのネスト・連鎖・SpanGuard 検証
+// ==========================================
+class Vec2 {
+    let x = 0;
+    let y = 0;
+
+    fn Vec2(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    fn operator+(other) {
+        return Vec2(this.x + other.x, this.y + other.y);
+    }
+
+    fn operator-(other) {
+        return Vec2(this.x - other.x, this.y - other.y);
+    }
+
+    fn operator*(scale) {
+        // 右辺が Instance 以外の型（int）のケース
+        return Vec2(this.x * scale, this.y * scale);
+    }
+
+    fn operator==(other) {
+        return this.x == other.x and this.y == other.y;
+    }
+
+    fn operator!=(other) {
+        return !(this == other);
+    }
+}
+
+let v1 = Vec2(1, 2);
+let v2 = Vec2(3, 4);
+let v3 = Vec2(5, 6);
+
+// 連鎖とネスト（invoke_callable / SpanGuard の再入確認）
+let v_chain = v1 + v2 + v3;
+let v_nest  = v1 + (v2 - v3) * 2;
+check("operator chain (v1 + v2 + v3)", v_chain == Vec2(9, 12));
+check("operator nested with scalar rhs", v_nest == Vec2(-3, -2));
+
+// == オーバーロードと ===（参照同一性）の分離
+let v1_copy = Vec2(1, 2);
+check("operator== value equality", v1 == v1_copy);
+check("operator!= value inequality", v1 != v2);
+check("=== remains reference identity (diff instances)", !(v1 === v1_copy));
+check("=== remains reference identity (same instance)", v1 === v1);
+
+// ==========================================
+// 4. 継承（extends）と未定義演算子のフォールバック
+// ==========================================
+class NamedVec2 extends Vec2 {
+    let tag = "";
+
+    fn NamedVec2(x, y, tag) {
+        this.x = x;
+        this.y = y;
+        this.tag = tag;
+    }
+}
+
+let nv1 = NamedVec2(1, 2, "A");
+let nv2 = NamedVec2(3, 4, "B");
+// 親クラスの operator+ / operator== がサブクラスでもディスパッチされるか
+check("inherited operator+ and operator==", (nv1 + nv2) == Vec2(4, 6));
+
+// operator== を定義していないクラスのフォールバック
+class Plain {
+    let id = 0;
+    fn Plain(id) { this.id = id; }
+}
+
+let p1 = Plain(1);
+let p2 = Plain(1);
+check("fallback == on class without operator== (same)", p1 == p1);
+check("fallback == on class without operator== (diff)", !(p1 == p2));
+// operator+ 未定義クラス + String の文字列結合フォールバック
+check("fallback Instance + String", (p1 + "!" == "<instance of Plain>!"));
+
+// ==========================================
+// 5. 演算子オーバーロード + パイプラインの優先順位混在
+// ==========================================
+class Node {
+    let text = "";
+    fn Node(t) { this.text = t; }
+
+    fn operator+(other)  { return Node(this.text + "+" + other.text); }
+    fn operator>>(other) { return Node(other.text); }
+    fn operator<<(other) { return Node(this.text); }
+    fn operator|(other)  { return Node("(" + this.text + "|" + other.text + ")"); }
+}
+
+fn extract(node) { return node.text; }
+
+// 優先順位: +(60) > >>/<<(58) > |(56) > |>(54) > ==(40)
+let dsl_res = Node("(") >> Node("a") + Node("b") << Node(")") | Node("c") |> extract;
+check("mixed precedence (+ > >>/<< > | > |>)", dsl_res == "(a+b|c)");

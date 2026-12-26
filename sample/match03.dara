@@ -1,0 +1,5 @@
+// 期待: duplicate pattern variable 'a'
+let res = match (1, (2, 3)) {
+    | (a, (b, a)) -> a + b
+    | _ -> 0
+};

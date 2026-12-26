@@ -1,4 +1,4 @@
-// test_interpreter.cpp
+/* test_interpreter.cpp */
 #include "doctest.h"
 #include "interpreter.hpp"  // Source クラス等のために必要
 #include "parser.hpp"

@@ -1,0 +1,46 @@
+/// ---------------------------------------------------------
+// 3. Array::partition() の値セマンティクス（ディープコピー確認）
+// ---------------------------------------------------------
+print "=== 3. Array::partition() ディープコピー確認 ===";
+let nested_list = [[1, 2], [10, 20, 30], [5]];
+
+// 要素数 2 以上の内部配列と、それ以外に分割する
+let part_nested = nested_list.partition(fn(arr) {
+    return arr.size() >= 2;
+});
+
+// 元の内部配列を変更しても、partition 結果タプル内の配列が影響を受けないことを確認する
+nested_list[0].push(999);
+nested_list[2].push(888);
+
+print nested_list[0];          // Expected: [1, 2, 999]
+print part_nested.fst[0];      // Expected: [1, 2]
+print nested_list[2];          // Expected: [5, 888]
+print part_nested.snd[0];      // Expected: [5]/ ---------------------------------------------------------
+// 2. Array::partition() の境界ケース（全一致・全不一致・空配列）
+// ---------------------------------------------------------
+print "=== 2. Array::partition() 境界ケース ===";
+let small_nums = [1, 2, 3];
+
+// すべて true になる場合
+let all_true = small_nums.partition(fn(n) {
+    return n > 0;
+});
+print all_true;      // Expected: ([1, 2, 3], [])
+print all_true.fst;  // Expected: [1, 2, 3]
+print all_true.snd;  // Expected: []
+
+// すべて false になる場合
+let all_false = small_nums.partition(fn(n) {
+    return n > 100;
+});
+print all_false;     // Expected: ([], [1, 2, 3])
+print all_false.fst; // Expected: []
+print all_false.snd; // Expected: [1, 2, 3]
+
+// 空配列に対する partition
+let empty_arr = [];
+let empty_part = empty_arr.partition(fn(n) {
+    return true;
+});
+print empty_part;    // Expected: ([], [])

@@ -13,7 +13,9 @@
 #include <memory>
 #include <numeric>
 #include <ranges>
+#include <string_view>
 #include <typeinfo>
+#include <utility>
 #include <variant>
 
 #include "callable.hpp"
@@ -27,9 +29,12 @@
 #include "enum.hpp"
 #include "environment.hpp"
 #include "map.hpp"
+#include "operator.hpp"
 #include "parser.hpp"
+#include "pattern.hpp"
 #include "string.hpp"
 #include "tuple.hpp"
+#include "value.hpp"
 
 #define PRINT_LINE() \
 	std::cout << "Line: " << __LINE__ << " (in " << __FILE__ << ")" << std::endl
@@ -49,6 +54,14 @@ overloaded(Ts...) -> overloaded<Ts...>;
 
 template <typename T>
 concept Numeric = std::is_same_v<T, int> || std::is_same_v<T, double>;
+
+namespace {
+const String* as_string(const Value& val) noexcept {
+	const auto* ptr = std::get_if<std::shared_ptr<const String>>(&val.data);
+	return (ptr && *ptr) ? ptr->get() : nullptr;
+}
+
+}  // namespace
 
 // helper function
 static bool check_inheritance(std::shared_ptr<dara::backend::Class> current,
@@ -90,8 +103,8 @@ static std::optional<std::string_view> infix_op_to_method_name(
 			return "operator!=";
 		case Op::Range:
 			return "operator..";
-		case Op::BitOr:
-			return "operator|";
+			//		case Op::BitOr:
+			//			return "operator|";
 		case Op::LShift:
 			return "operator<<";
 		case Op::RShift:
@@ -101,71 +114,79 @@ static std::optional<std::string_view> infix_op_to_method_name(
 	}
 }
 
+/*
 Result<Value> Interpreter::invoke_callable(const Value& callee,
                                            const std::vector<Value>& arguments,
                                            const dara::core::Span& span) {
-	struct SpanGuard {
-		Interpreter* interpreter;
-		std::optional<dara::core::Span> prev;
-		SpanGuard(Interpreter* i, dara::core::Span s)
-		    : interpreter(i), prev(i->get_last_call_span()) {
-			interpreter->set_last_call_span(s);
-		}
-		~SpanGuard() { interpreter->set_last_call_span(prev); }
-	};
-	SpanGuard guard(this, span);
+    ///
+    //struct SpanGuard {
+    //	Interpreter* interpreter;
+    //	std::optional<dara::core::Span> prev;
+    //	SpanGuard(Interpreter* i, dara::core::Span s)
+    //	    : interpreter(i), prev(i->get_last_call_span()) {
+    //		interpreter->set_last_call_span(s);
+    //	}
+    //	~SpanGuard() { interpreter->set_last_call_span(prev); }
+    //};
+    //SpanGuard guard(this, span);
+    ///
 
-	return std::visit(
-	    overloaded{
-	        [&](std::shared_ptr<dara::backend::Callable> callable)
-	            -> Result<Value> {
-		        if (arguments.size() != callable->arity() &&
-		            callable->arity() != VARIADIC_ARITY) {
-			        return std::unexpected(dara::error::InterpreterError{
-			            "Expected " + std::to_string(callable->arity()) +
-			                " argument but got " +
-			                std::to_string(arguments.size()),
-			            span});
-		        }
-		        struct SpanGuard {
-			        Interpreter* interpreter;
-			        std::optional<dara::core::Span> prev;
-			        SpanGuard(Interpreter* i, dara::core::Span s)
-			            : interpreter(i), prev(i->get_last_call_span()) {
-				        interpreter->set_last_call_span(*prev);
-			        }
-		        };
-		        SpanGuard gard(this, span);
-		        auto call_res = callable->call(*this, arguments);
-		        if (!call_res) {
-			        return std::unexpected(call_res.error().enrich_span(span));
-		        }
-		        return call_res;
-	        },
-	        [&](std::shared_ptr<dara::backend::Class> cls) -> Result<Value> {
-		        if (arguments.size() != cls->arity() &&
-		            cls->arity() != static_cast<size_t>(-1)) {
-			        return std::unexpected(dara::error::InterpreterError{
-			            "Expected " + std::to_string(cls->arity()) +
-			                " argument but got_ " +
-			                std::to_string(arguments.size()),
-			            span});
-		        }
-		        auto call_res = cls->call(*this, arguments);
-		        if (!call_res) {
-			        return std::unexpected(call_res.error().enrich_span(span));
-		        }
-		        return call_res;
-	        },
-	        [&](auto&&) -> Result<Value> {
-		        return std::unexpected(dara::error::InterpreterError(
-		            "can only call function and classes", span));
-	        }
+    auto guard = this->debug.enter_call(span);
 
-	    }  // namespace dara::backend
-	    ,
-	    callee.data);
+    return std::visit(
+        overloaded{
+            [&](std::shared_ptr<dara::backend::Callable> callable)
+                -> Result<Value> {
+                if (arguments.size() != callable->arity() &&
+                    callable->arity() != VARIADIC_ARITY) {
+                    return std::unexpected(dara::error::InterpreterError{
+                        "Expected " + std::to_string(callable->arity()) +
+                            " argument but got " +
+                            std::to_string(arguments.size()),
+                        span});
+                }
+                ///*
+                //struct SpanGuard {
+                //    Interpreter* interpreter;
+                //    std::optional<dara::core::Span> prev;
+                //    SpanGuard(Interpreter* i, dara::core::Span s)
+                //        : interpreter(i), prev(i->get_last_call_span()) {
+                //        interpreter->set_last_call_span(*prev);
+                //    }
+                //};
+                //SpanGuard gard(this, span);
+                ///
+                auto call_res = callable->call(*this, arguments);
+                if (!call_res) {
+                    return std::unexpected(call_res.error().enrich_span(span));
+                }
+                return call_res;
+            },
+            [&](std::shared_ptr<dara::backend::Class> cls) -> Result<Value> {
+                if (arguments.size() != cls->arity() &&
+                    cls->arity() != static_cast<size_t>(-1)) {
+                    return std::unexpected(dara::error::InterpreterError{
+                        "Expected " + std::to_string(cls->arity()) +
+                            " argument but got_ " +
+                            std::to_string(arguments.size()),
+                        span});
+                }
+                auto call_res = cls->call(*this, arguments);
+                if (!call_res) {
+                    return std::unexpected(call_res.error().enrich_span(span));
+                }
+                return call_res;
+            },
+            [&](auto&&) -> Result<Value> {
+                return std::unexpected(dara::error::InterpreterError(
+                    "can only call function and classes", span));
+            }
+
+        }  // namespace dara::backend
+        ,
+        callee.data);
 }
+*/
 
 /* eval_infix */
 Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
@@ -180,8 +201,8 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 				    (*lhs_inst)->get(*this, std::string(*method_name));
 				if (method_res.has_value()) {
 					std::vector<Value> args = {rhs_val};
-					return this->invoke_callable(method_res.value(), args,
-					                             expr->span);
+					return invoke_callable(*this, method_res.value(), args,
+					                       expr->span);
 				}
 			}
 		}
@@ -215,7 +236,7 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 				        if (r == 0) {
 					        return std::unexpected(
 					            dara::error::InterpreterError{
-					                "division by zero"});
+					                "division by zero", expr->span});
 				        }
 				        return Value{l / r};
 			        case InfixOperator::Greater:
@@ -240,35 +261,53 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 					        return std::unexpected(
 					            dara::error::InterpreterError{
 					                "Range operands must be "
-					                "integers."});
+					                "integers.",
+					                expr->span});
 				        }
 				        // return Value{l != r};
 			        default:
 				        return std::unexpected(dara::error::InterpreterError{
 				            std::format("unsupported operator error. {}",
-				                        expr->to_string())});
+				                        expr->to_string()),
+				            expr->span});
 		        }
 	        },
-	        [op, expr, this](const String& l,
-	                         const String& r) -> Result<Value> {
+	        //[op, expr, this](const String& l,
+	        //                 const String& r) -> Result<Value> {
+	        [op, expr, this](
+	            const std::shared_ptr<const String>& l,
+	            const std::shared_ptr<const String>& r) -> Result<Value> {
+		        std::string_view lv =
+		            l ? std::string_view(*l) : std::string_view{};
+		        std::string_view rv =
+		            r ? std::string_view(*r) : std::string_view{};
 		        switch (op) {
 			        case InfixOperator::Add: {
-				        // return Value{l + r};
-				        String res(l, this->alloc);
-				        res += r;
-				        return Value{std::move(res)};
+				        //// return Value{l + r};
+				        // String res(l, this->alloc);
+				        // res += r;
+				        // return Value{std::move(res)};
+				        String res(this->alloc);
+				        res.reserve(lv.size() + rv.size());
+				        res.append(lv);
+				        res.append(rv);
+				        return Value{.data = make_shared_string(
+				                         this->alloc, std::move(res))};
 			        }
 			        case InfixOperator::EqualEqual:
-				        return Value{l == r};
+				        // return Value{l == r};
+				        return Value{lv == rv};
 			        case InfixOperator::NotEqual:
-				        return Value{l != r};
+				        // return Value{l != r};
+				        return Value{lv != rv};
 			        default:
 				        return std::unexpected(dara::error::InterpreterError{
-				            "unsupported operator for strings"});
+				            "unsupported operator for strings", expr->span});
 		        }
 	        },
-	        [op](std::shared_ptr<dara::backend::Instance> l,
-	             std::shared_ptr<dara::backend::Instance> r) -> Result<Value> {
+	        [op, expr](
+	            std::shared_ptr<dara::backend::Instance> l,
+	            std::shared_ptr<dara::backend::Instance> r) -> Result<Value> {
 		        // return Value{.data = true};
 		        if (op == InfixOperator::EqualEqual) {
 			        return Value{.data = (l == r)};
@@ -276,8 +315,8 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 		        if (op == InfixOperator::StrictEqual) {
 			        return Value{.data = (l == r)};
 		        }
-		        return std::unexpected(
-		            dara::error::InterpreterError{"unsupported oerator"});
+		        return std::unexpected(dara::error::InterpreterError{
+		            "unsupported oerator", expr->span});
 	        },
 	        [op, expr](
 	            std::shared_ptr<dara::backend::Instance> l,
@@ -288,33 +327,47 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 		        if (op == InfixOperator::StrictEqual) {
 			        return Value{.data = (l->get_class() == r)};
 		        }
+		        if (op == InfixOperator::EqualEqual) {
+			        return Value{.data = true};
+		        }
+
 		        // return Value{.data = false};
 		        return std::unexpected(
 		            dara::error::InterpreterError{"unsupported operator"});
 	        },
 
 	        // char + any //
-	        [op, this](const char l, const char r) -> Result<Value> {
+	        [op, expr, this](const char l, const char r) -> Result<Value> {
 		        if (op == InfixOperator::Add) {
-			        std::string r_str = dara::backend::to_string(Value{r});
-			        std::string l_str = dara::backend::to_string(Value{l});
-			        // String str_l = std::basic_string(l, this->alloc);
-			        String res(l_str + r_str, this->alloc);
-			        // res += l;
-			        return Value{std::move(res)};
+			        // std::string r_str = dara::backend::to_string(Value{r});
+			        // std::string l_str = dara::backend::to_string(Value{l});
+			        //// String str_l = std::basic_string(l, this->alloc);
+			        // String res(l_str + r_str, this->alloc);
+			        //// res += l;
+			        // return Value{std::move(res)};
+			        const char buf[2] = {l, r};
+			        return Value{.data = make_shared_string(
+			                         this->alloc, std::string_view(buf, 2))};
 		        }
 		        return std::unexpected(dara::error::InterpreterError{
-		            "unsupported oprator",
-		        });
+		            "unsupported oprator", expr->span});
 	        },
 	        [op, expr, this](const char l,
 	                         const Numeric auto& r) -> Result<Value> {
 		        switch (op) {
 			        case InfixOperator::Add: {
-				        std::string l_str = dara::backend::to_string(Value{l});
-				        String res(l_str, this->alloc);
-				        res += dara::backend::to_string(Value{r});
-				        return Value{std::move(res)};
+				        // std::string l_str =
+				        // dara::backend::to_string(Value{l}); String res(l_str,
+				        // this->alloc); res +=
+				        // dara::backend::to_string(Value{r}); return
+				        // Value{std::move(res)};
+				        std::string r_str = dara::backend::to_string(Value{r});
+				        String res(this->alloc);
+				        res.reserve(1 + r_str.size());
+				        res.push_back(l);
+				        res.append(r_str);
+				        return Value{.data = make_shared_string(
+				                         this->alloc, std::move(res))};
 			        }
 			        case InfixOperator::EqualEqual:
 			        case InfixOperator::StrictEqual:
@@ -332,11 +385,18 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 	                         const char r) -> Result<Value> {
 		        switch (op) {
 			        case InfixOperator::Add: {
-				        std::string r_str = dara::backend::to_string(Value{r});
+				        // std::string r_str =
+				        // dara::backend::to_string(Value{r}); std::string l_str
+				        // = dara::backend::to_string(Value{l}); String
+				        // res(l_str, this->alloc); res += r_str; return
+				        // Value{std::move(res)};
 				        std::string l_str = dara::backend::to_string(Value{l});
-				        String res(l_str, this->alloc);
-				        res += r_str;
-				        return Value{std::move(res)};
+				        String res(this->alloc);
+				        res.reserve(l_str.size() + 1);
+				        res.append(l_str);
+				        res.push_back(r);
+				        return Value{.data = make_shared_string(
+				                         this->alloc, std::move(res))};
 			        }
 			        case InfixOperator::EqualEqual:
 			        case InfixOperator::StrictEqual:
@@ -349,28 +409,76 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 				            "string"});
 		        }
 	        },
-	        [op, this](const String& l, const auto& r) -> Result<Value> {
+	        //[op, expr, this](const String& l, const auto& r) -> Result<Value>
+	        //{
+	        [op, expr, this](const std::shared_ptr<const String>& l,
+	                         const auto& r) -> Result<Value> {
 		        if (op == InfixOperator::Add) {
+			        if constexpr (std::is_same_v<std::decay_t<decltype(r)>,
+			                                     std::monostate>) {
+				        return std::unexpected(dara::error::InterpreterError{
+				            "cannot concatenate string and nil", expr->span});
+			        }
+			        std::string_view lv =
+			            l ? std::string_view(*l) : std::string_view{};
 			        std::string r_str = dara::backend::to_string(Value{r});
-			        String res(l, this->alloc);
-			        res += r_str;
-			        return Value{std::move(res)};
+			        // String res(l, this->alloc);
+			        // res += r_str;
+			        // return Value{std::move(res)};
+			        String res(this->alloc);
+			        res.reserve(lv.size() + r_str.size());
+			        res.append(lv);
+			        res.append(r_str);
+			        return Value{.data = make_shared_string(this->alloc,
+			                                                std::move(res))};
+		        }
+		        if (op == InfixOperator::Is ||
+		            op == InfixOperator::EqualEqual ||
+		            op == InfixOperator::StrictEqual) {
+			        return Value{.data = false};
+			        // return Value{.data = true};
+		        }
+		        if (op == InfixOperator::NotEqual) {
+			        return Value{.data = true};
 		        }
 		        return std::unexpected(dara::error::InterpreterError{
-		            "unsupported oprator",
-		        });
+		            "unsupported oprator", expr->span});
 	        },
 
-	        [op, this](const auto& l, const String& r) -> Result<Value> {
+	        //[op, expr, this](const auto& l, const String& r) -> Result<Value>
+	        //{
+	        [op, expr, this](
+	            const auto& l,
+	            const std::shared_ptr<const String>& r) -> Result<Value> {
 		        if (op == InfixOperator::Add) {
+			        if constexpr (std::is_same_v<std::decay_t<decltype(l)>,
+			                                     std::monostate>) {
+				        return std::unexpected(dara::error::InterpreterError{
+				            "cannot cocatenate nill and string", expr->span});
+			        }
 			        std::string l_str = dara::backend::to_string(Value{l});
-			        String res(l_str, this->alloc);
-			        res += r;
-			        return Value{std::move(res)};
+			        // String res(l_str, this->alloc);
+			        // res += r;
+			        // return Value{std::move(res)};
+			        std::string_view rv =
+			            r ? std::string_view(*r) : std::string_view{};
+			        String res(this->alloc);
+			        res.reserve(l_str.size() + rv.size());
+			        res.append(l_str);
+			        res.append(rv);
+			        return Value{.data = make_shared_string(this->alloc,
+			                                                std::move(res))};
+		        }
+		        if (op == InfixOperator::Is ||
+		            op == InfixOperator::EqualEqual ||
+		            op == InfixOperator::StrictEqual) {
+			        return Value{.data = false};
+		        }
+		        if (op == InfixOperator::NotEqual) {
+			        return Value{.data = true};
 		        }
 		        return std::unexpected(dara::error::InterpreterError{
-		            "unsupported oprator",
-		        });
+		            "unsupported oprator", expr->span});
 	        },
 
 	        [op, expr](
@@ -433,7 +541,7 @@ Result<Value> Interpreter::eval_infix(InfixOperator op, const Value& lhs_val,
 			        return Value{.data = is_not_equal};
 		        }
 		        return std::unexpected(dara::error::InterpreterError{
-		            "type mismatch in binary operation"});
+		            "type mismatch in binary operation", expr->span});
 	        }},
 	    lhs_val.data, rhs_val.data);
 }
@@ -546,6 +654,9 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 	return std::visit(
 	    overloaded{
 	        [](const BoolExpr& e) -> Result<Value> { return Value{e.value}; },
+	        [](const NilExpr&) -> Result<Value> {
+		        return Value{std::monostate{}};
+	        },
 	        [](const DoubleExpr& e) -> Result<Value> { return Value{e.value}; },
 	        [](const IntExpr& e) -> Result<Value> { return Value{e.value}; },
 	        [this, expr](const ThisExpr& e) -> Result<Value> {
@@ -560,7 +671,8 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 
 	        [this](const StringExpr& e) -> Result<Value> {
 		        // return Value{e.value};
-		        return Value{String(e.value.c_str(), this->alloc)};
+		        // return Value{String(e.value.c_str(), this->alloc)};
+		        return Value{.data = make_shared_string(this->alloc, e.value)};
 	        },
 	        [](const CharExpr& e) -> Result<Value> { return Value{e.value}; },
 	        [this](const FunctionExpr& e) -> Result<Value> {
@@ -616,8 +728,11 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 			        if (!val_res) {
 				        return std::unexpected(val_res.error());
 			        }
-			        std::pmr::string pmr_key(pair.first.c_str(), this->alloc);
-			        (*map_obj)[pmr_key] = val_res.value();
+			        // std::pmr::string pmr_key(pair.first.c_str(),
+			        // this->alloc);
+			        //(*map_obj)[pmr_key] = val_res.value();
+			        map_obj->insert_or_assign(String(pair.first, this->alloc),
+			                                  val_res.value());
 		        }
 
 		        return Value{.data = map_obj};
@@ -660,13 +775,21 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 		        }
 		        if (auto* map_ptr =
 		                std::get_if<std::shared_ptr<Map>>(&target_val.data)) {
-			        const auto* key_str = std::get_if<String>(&index_val.data);
+			        // const auto* key_str =
+			        // std::get_if<String>(&index_val.data);
+			        const auto* key_str = as_string(index_val);
 			        if (!key_str) {
 				        return std::unexpected(dara::error::InterpreterError(
 				            "Map keys must be strings"));
 			        }
+			        if (!*map_ptr) {
+				        return std::unexpected(
+				            dara::error::InterpreterError("Map is null"));
+			        }
 			        auto map_obj = *map_ptr;
-			        auto it = map_obj->find(*key_str);
+			        // auto it = map_obj->find(*key_str);
+			        auto it = map_obj->                          // 1223
+			                  find(std::string_view(*key_str));  //(***)
 			        if (it != map_obj->end()) {
 				        return it->second;
 			        } else {
@@ -711,7 +834,7 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 		        // auto val_opt = this->env.get(e.name);
 		        auto val_opt = this->env.get()->get(e.name.lexeme);
 		        if (!val_opt) {
-			        PRINT_LINE();
+			        // PRINT_LINE();
 			        return std::unexpected(dara::error::InterpreterError{
 			            .message = "undefined variable '" + e.name.lexeme + "'",
 			            .span = e.name.span,
@@ -733,8 +856,8 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 			        }
 			        arguments.push_back(arg_res.value());
 		        }
-		        return this->invoke_callable(val_opt.value(), arguments,
-		                                     expr->span);
+		        return invoke_callable(*this, val_opt.value(), arguments,
+		                               expr->span);
 	        },
 	        /*
 	        //__vist_expr__CallExpr__
@@ -836,8 +959,9 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 		        if (!obj_res) {
 			        return std::unexpected(obj_res.error());
 		        }
-		        // 左のnodeを作成終了
-		        Value obj = obj_res.value();
+		        //// 左のnodeを作成終了
+		        //Value obj = obj_res.value();
+                const Value& obj = obj_res.value();
 
 		        // object.methodのうち"method"の方を評価する。実質は既に登録されていないか"探す
 		        // nodeのdataが1. instance 2. class, 3. それ以外
@@ -886,7 +1010,9 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 			                                                       e.name);
 		                },
 		                // __visit_expr__GetExpr__String__
-		                [&](String str) -> Result<Value> {
+		                //[&](String str) -> Result<Value> {
+		                [&](const std::shared_ptr<const String>& str)
+		                    -> Result<Value> {
 			                return dara::backend::get_string_property(
 			                    *this, str, e.name);
 		                },
@@ -910,8 +1036,10 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 		                [&](std::shared_ptr<EnumValue> enum_val)
 		                    -> Result<Value> {
 			                if (e.name.lexeme == "name") {
-				                return Value{String(enum_val->name.c_str(),
-				                                    this->alloc)};
+				                // return Value{String(enum_val->name.c_str(),
+				                //                     this->alloc)};
+				                return Value{.data = make_shared_string(
+				                                 this->alloc, enum_val->name)};
 			                }
 			                if (e.name.lexeme == "ordinal") {
 				                return Value{enum_val->ordinal};
@@ -925,7 +1053,8 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 		                },
 
 		                // 3. それ以外の型にはドットアクセス不可
-		                [&](auto&&) -> Result<Value> {
+		                //[&](auto&&) -> Result<Value> {
+		                [&](const auto&) -> Result<Value> {
 			                return std::unexpected(
 			                    dara::error::InterpreterError(
 			                        "only instances and classes have "
@@ -975,6 +1104,40 @@ Result<Value> Interpreter::visit_expr(const Expr* expr) {
 		        if (!lhs_res) return std::unexpected(lhs_res.error());
 
 		        return this->eval_postfix(e.op, lhs_res.value(), expr);
+	        },
+	        [this, expr](const MatchExpr& e) -> Result<Value> {
+		        auto target_res = this->visit_expr(e.target.get());
+		        if (!target_res) {
+			        return std::unexpected(target_res.error());
+		        }
+		        const Value& target_val = target_res.value();
+
+		        for (const auto& arm : e.arms) {
+			        auto arm_env = std::allocate_shared<Environment>(
+			            this->alloc, this->env);
+			        auto matched = match_pattern(*this, arm.pattern.get(),
+			                                     target_val, arm_env);
+			        if (!matched) {
+				        return std::unexpected(matched.error());
+			        }
+			        if (!matched.value()) {
+				        continue;
+			        }
+			        EnvironmentGuard guard(this, arm_env);
+
+			        if (arm.guard != nullptr) {
+				        auto guard_res = this->visit_expr(arm.guard.get());
+				        if (!guard_res) {
+					        return std::unexpected(guard_res.error());
+				        }
+				        if (!this->is_truthy(guard_res.value())) {
+					        continue;
+				        }
+			        }
+			        return this->visit_expr(arm.body.get());
+		        }
+		        return std::unexpected(dara::error::InterpreterError{
+		            "non-exhaustive match expression", expr->span});
 	        },
 
 	        [expr](const auto&) -> Result<Value> {

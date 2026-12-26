@@ -1,0 +1,42 @@
+            class Swimmer {
+fn swim() {}
+            }
+            class Flyer {
+fn fly() {}
+            }
+            class Animal {
+							let name;
+fn Animal(name) {
+                    this.name = name;
+                }
+            }
+
+            class Duck extends Animal with Swimmer, Flyer {
+						let color;
+                
+fn Duck(name, color) {
+                    this.name = name;
+                    this.color = color;
+                }
+                
+                static fn create_mallard() {
+                    return Duck("Mallard", "green");
+                }
+            }
+            
+//
+let d = Duck.create_mallard();
+            
+let is_duck = d is Duck;
+print is_duck;
+let is_swimmer = d is Swimmer;
+let is_flyer = d is Flyer;
+let is_animal = d is Animal;
+let is_object = d is Object;
+//let is_int = d is 123;
+            
+let d_name = d.name;
+let d_color = d.color;
+            
+//let props_list = d.props();
+let props_list = props(d);

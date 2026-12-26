@@ -1,0 +1,9 @@
+/* math.dara */
+let PI = 3.14;
+fn add(a, b) {
+//fn add(a) {
+	return a + b + c;
+}
+class Swimmer {
+	fn swim() {print "hello";}
+}

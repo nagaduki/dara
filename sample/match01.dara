@@ -1,0 +1,141 @@
+fn check(name, actual, expected) {
+    let msg = match actual == expected {
+        | true -> "[PASS] " + name
+        | false -> "[FAIL] " + name + " (actual=" + actual + ", expected=" + expected + ")"
+    };
+    print msg;
+}
+
+// 1. リテラルパターン（int / double / bool / string / char）と負の数値リテラル
+fn test_literal(v) {
+    return match v {
+        | 0 -> "zero"
+        | -1 -> "minus one"
+        | -3.14 -> "minus pi"
+        | 2.5 -> "two point five"
+        | true -> "bool true"
+        | false -> "bool false"
+        | "ok" -> "str ok"
+        | 'a' -> "char a"
+        | _ -> "other"
+    };
+}
+
+check("lit int 0", test_literal(0), "zero");
+check("lit neg int", test_literal(-1), "minus one");
+check("lit neg double", test_literal(-3.14), "minus pi");
+check("lit double", test_literal(2.5), "two point five");
+check("lit bool true", test_literal(true), "bool true");
+check("lit bool false", test_literal(false), "bool false");
+check("lit string", test_literal("ok"), "str ok");
+check("lit char", test_literal('a'), "char a");
+check("lit wildcard", test_literal(999), "other");
+
+// 2. 先頭アームの '|' 省略構文（F# スタイル）
+let no_leading_pipe = match 2 {
+    1 -> "one"
+    | 2 -> "two"
+    | _ -> "other"
+};
+check("omit leading pipe", no_leading_pipe, "two");
+
+// 3. 変数束縛と外側スコープの非破壊（EnvironmentGuard の検証）
+let x = 100;
+let bound_res = match 7 {
+    | x -> x + 1
+};
+check("var binding value", bound_res, 8);
+check("outer scope preserved", x, 100);
+
+// 4. when ガード句・演算子混在・ガード失敗時のフォールスルー
+fn classify(n) {
+    return match n {
+        | v when v < 0 -> "negative"
+        | 0 -> "zero"
+        | v when v > 100 -> "huge"
+        | v when v >= 10 and v <= 100 -> "medium"
+        | _ -> "small"
+    };
+}
+
+check("guard negative", classify(-5), "negative");
+check("guard zero", classify(0), "zero");
+check("guard huge", classify(200), "huge");
+check("guard medium", classify(42), "medium");
+check("guard fallthrough", classify(5), "small");
+
+// 5. 修飾パスパターン（PathPattern: enum メンバ / class static フィールド）
+enum Status {
+    Pending,
+    Running,
+    Done
+}
+
+class Config {
+    static let DefaultPort = 8080;
+}
+
+fn describe_status(s) {
+    return match s {
+        | Status.Pending -> "waiting"
+        | Status.Running -> "in progress"
+        | Status.Done -> "finished"
+    };
+}
+
+check("enum Pending", describe_status(Status.Pending), "waiting");
+check("enum Running", describe_status(Status.Running), "in progress");
+check("enum Done", describe_status(Status.Done), "finished");
+
+let port_kind = match 8080 {
+    | Config.DefaultPort -> "default"
+    | _ -> "custom"
+};
+check("class static path", port_kind, "default");
+
+// 6. タプルパターン（0要素 / グルーピング / 1要素 / 2要素 / 末尾カンマ / ネスト）
+fn describe_tuple(t) {
+    return match t {
+        | () -> "empty"
+        | (only,) -> "single:" + only
+        | ((a, b), c) -> "nested:" + (a + b + c)
+        | (0, y) -> "y-axis:" + y
+        | (px, py,) -> "point:" + px + "," + py
+        | _ -> "other"
+    };
+}
+
+check("tuple empty", describe_tuple(()), "empty");
+check("tuple single", describe_tuple((42,)), "single:42");
+check("tuple nested", describe_tuple(((1, 2), 3)), "nested:6");
+check("tuple partial lit", describe_tuple((0, 9)), "y-axis:9");
+check("tuple pair trailing comma", describe_tuple((3, 4)), "point:3,4");
+
+// 括弧グルーピング (n) が 1要素タプルではなく通常パターンとして扱われること
+let grouped = match 55 {
+    | (n) -> n
+    | _ -> -1
+};
+check("paren grouping", grouped, 55);
+
+// 7. 既存 String.split_once() との連携
+fn parse_kv(line) {
+    return match line.split_once("=") {
+        | () -> "invalid"
+        | (k, v) -> k + " => " + v
+    };
+}
+
+check("split_once hit", parse_kv("host=localhost"), "host => localhost");
+check("split_once miss", parse_kv("no_equals_here"), "invalid");
+
+// 8. ネストした match 式
+let nested_match = match (Status.Running, 3) {
+    | (Status.Running, n) -> match n {
+        | 1 -> "step 1"
+        | 3 -> "step 3"
+        | _ -> "other step"
+    }
+    | _ -> "not running"
+};
+check("nested match", nested_match, "step 3");

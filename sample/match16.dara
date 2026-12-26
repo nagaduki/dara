@@ -1,0 +1,8 @@
+// 期待: static メンバ未定義エラー（Class::get 由来のエラー＋Span）
+class Config {
+    static let DefaultPort = 8080;
+}
+let a = match 8080 {
+    | Config.MissingPort -> 1
+    | _ -> 0
+};

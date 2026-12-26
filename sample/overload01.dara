@@ -1,0 +1,26 @@
+class Box {
+    let val = "";
+    fn Box(v) { this.val = v; }
+
+    fn operator+(other)  { return Box(this.val + "+" + other.val); }
+    fn operator>>(other) { return Box(other.val); }
+    fn operator<<(other) { return Box(this.val); }
+    fn operator|(other)  { return Box("(" + this.val + "|" + other.val + ")"); }
+}
+
+fn wrap(box, prefix, suffix) {
+    return prefix + box.val + suffix;
+}
+
+// 1. パイプライン単体と多引数挿入
+fn add(a, b) { return a + b; }
+fn mul2(x)   { return x * 2; }
+print 3 + 2 |> mul2 |> add(1);  // 11
+
+// 2. 演算子オーバーロード + パイプラインの優先順位検証
+//    (Box("q") >> (Box("a") + Box("b")) << Box("q")) |> wrap("[", "]")
+let res = Box("q") >> Box("a") + Box("b") << Box("q") |> wrap("[", "]");
+print res;  // "[a+b]"
+
+let choice = Box("a") + Box("b") | Box("c") |> wrap("<", ">");
+print choice;  // "<(a+b|c)>"

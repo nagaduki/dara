@@ -1,0 +1,17 @@
+class Person {
+    let name;
+    let age; // デフォルト値なし
+
+    fn Person(name) {
+        this.name = name;
+        // this.age を初期化し忘れている
+    }
+
+    fn info() {
+        print(this.name + " is " + this.age); // ❌ this.age を読んだ瞬間にエラー！
+    }
+}
+
+let p = Person("Alice");
+print(p.name); // "Alice" (初期化済みなので OK)
+p.info();      // Error: Field 'age' on class 'Person' is not initialized

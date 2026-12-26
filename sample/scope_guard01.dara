@@ -1,0 +1,58 @@
+// sample/scope_guard01.dara
+fn check(name, actual, expected) {
+    if (actual == expected) {
+        print "[PASS] " + name;
+    } else {
+        print "[FAIL] " + name + " (actual=" + actual + ", expected=" + expected + ")";
+    }
+}
+
+// 1. ループ内でラムダを定義し、ラムダ内で return した後に外側ループで break（復元確認）
+let captured = fn() { return 0; };
+let count = 0;
+while (count < 5) {
+    count++;
+    captured = fn(x) {
+        let sum = 0;
+        for (let i in 1..x) {
+            if (i == 4) {
+                break;
+            }
+            sum += i;
+        }
+        return sum;
+    };
+    if (count == 2) {
+        break;
+    }
+}
+check("outer loop restored after lambda", count, 2);
+check("inner loop break + return in lambda", captured(10), 6);
+
+// 2. ループ内の名前付きラムダ構文（fn_decl）の後に外側ループで continue / break
+let acc = 0;
+for (let n in 1..4) {
+    fn square(v) {
+        return v * v;
+    }
+    if (n == 2) {
+        continue;
+    }
+    acc += square(n);
+    if (n == 3) {
+        break;
+    }
+}
+check("outer loop restored after fn_decl", acc, 10);
+
+// 3. ネストしたラムダとクラスメソッド内の return
+class Calc {
+    fn run(n) {
+        let f = fn(a) {
+            return a * 2;
+        };
+        return f(n) + 1;
+    }
+}
+let c = Calc();
+check("nested lambda in method", c.run(5), 11);

@@ -1,0 +1,164 @@
+// =========================================================
+// Dara Array::partition() & String::split_once() 検証スクリプト
+// =========================================================
+
+// ---------------------------------------------------------
+// 1. Array::partition() の基本動作
+// ---------------------------------------------------------
+print "=== 1. Array::partition() 基本動作 ===";
+let numbers = [12, 5, 8, 21, 30, 3, 15];
+
+// 10以上のグループ (fst / left) と 10未満のグループ (snd / right) に分割する
+let groups = numbers.partition(fn(n) {
+    return n >= 10;
+});
+
+print groups;             // Expected: ([12, 21, 30, 15], [5, 8, 3])
+print groups.size();      // Expected: 2
+print groups.fst;         // Expected: [12, 21, 30, 15]
+print groups.snd;         // Expected: [5, 8, 3]
+print groups.left.size(); // Expected: 4
+print groups.right.size();// Expected: 3
+
+
+// ---------------------------------------------------------
+// 2. Array::partition() の境界ケース（全一致・全不一致・空配列）
+// ---------------------------------------------------------
+print "=== 2. Array::partition() 境界ケース ===";
+let small_nums = [1, 2, 3];
+
+// すべて true になる場合
+let all_true = small_nums.partition(fn(n) {
+    return n > 0;
+});
+print all_true;      // Expected: ([1, 2, 3], [])
+print all_true.fst;  // Expected: [1, 2, 3]
+print all_true.snd;  // Expected: []
+
+// すべて false になる場合
+let all_false = small_nums.partition(fn(n) {
+    return n > 100;
+});
+print all_false;     // Expected: ([], [1, 2, 3])
+print all_false.fst; // Expected: []
+print all_false.snd; // Expected: [1, 2, 3]
+
+// 空配列に対する partition
+let empty_arr = [];
+let empty_part = empty_arr.partition(fn(n) {
+    return true;
+});
+print empty_part;    // Expected: ([], [])
+
+
+// ---------------------------------------------------------
+// 3. Array::partition() の値セマンティクス（ディープコピー確認）
+// ---------------------------------------------------------
+print "=== 3. Array::partition() ディープコピー確認 ===";
+let nested_list = [[1, 2], [10, 20, 30], [5]];
+
+// 要素数 2 以上の内部配列と、それ以外に分割する
+let part_nested = nested_list.partition(fn(arr) {
+    return arr.size() >= 2;
+});
+
+// 元の内部配列を変更しても、partition 結果タプル内の配列が影響を受けないことを確認する
+nested_list[0].push(999);
+nested_list[2].push(888);
+
+print nested_list[0];          // Expected: [1, 2, 999]
+print part_nested.fst[0];      // Expected: [1, 2]
+print nested_list[2];          // Expected: [5, 888]
+print part_nested.snd[0];      // Expected: [5]
+
+
+// ---------------------------------------------------------
+// 4. String::split_once() の基本動作（文字列区切り・文字区切り）
+// ---------------------------------------------------------
+print "=== 4. String::split_once() 基本動作 ===";
+let header = "Authorization: Bearer token=abc=123";
+
+// 最初の ": " だけで分割され、後半の "=" などはそのまま保持されることを確認する
+let kv = header.split_once(": ");
+print kv;          // Expected: ("Authorization", "Bearer token=abc=123")
+print kv.empty();  // Expected: false
+print kv.size();   // Expected: 2
+print kv.left;     // Expected: "Authorization"
+print kv.right;    // Expected: "Bearer token=abc=123"
+
+// 後半の文字列をさらに char 型の '=' で split_once する（最初の '=' だけで切れる）
+let token_part = kv.right.split_once('=');
+print token_part;       // Expected: ("Bearer token", "abc=123")
+print token_part.fst;   // Expected: "Bearer token"
+print token_part.snd;   // Expected: "abc=123"
+
+
+// ---------------------------------------------------------
+// 5. String::split_once() の境界ケース（先頭・末尾一致で空文字が残るケース）
+// ---------------------------------------------------------
+print "=== 5. String::split_once() 先頭・末尾の区切り ===";
+let leading = "/usr/local/bin".split_once("/");
+print leading;       // Expected: ("", "usr/local/bin")
+print leading.left;  // Expected: ""
+print leading.right; // Expected: "usr/local/bin"
+
+let trailing = "filename.".split_once(".");
+print trailing;       // Expected: ("filename", "")
+print trailing.left;  // Expected: "filename"
+print trailing.right; // Expected: ""
+
+
+// ---------------------------------------------------------
+// 6. String::split_once() の不一致・空パターン（空タプル () の返却）
+// ---------------------------------------------------------
+print "=== 6. String::split_once() 不一致・空パターン ===";
+let no_delim = "hello_world".split_once(":");
+print no_delim;         // Expected: ()
+print no_delim.empty(); // Expected: true
+print no_delim.size();  // Expected: 0
+
+let empty_delim = "hello_world".split_once("");
+print empty_delim;         // Expected: ()
+print empty_delim.empty(); // Expected: true
+
+let empty_target = "".split_once(":");
+print empty_target;         // Expected: ()
+print empty_target.empty(); // Expected: true
+
+
+// ---------------------------------------------------------
+// 7. split_once() と partition() の連携（実践的な設定パース例）
+// ---------------------------------------------------------
+print "=== 7. 実践連携: 設定行のパースと振り分け ===";
+let raw_lines = [
+    "host=127.0.0.1",
+    "# comment line",
+    "port=8080",
+    "invalid_line_without_equal",
+    "mode=production=fast"
+];
+
+// 各行を split_once('=') でタプルに変換し、有効な設定（非空タプル）と無効行に partition で分ける
+let parsed_tuples = raw_lines.map(fn(line) {
+    return line.split_once('=');
+});
+
+let separated = parsed_tuples.partition(fn(tpl) {
+    return !tpl.empty();
+});
+
+let valid_configs = separated.left;
+let ignored_lines = separated.right;
+
+print valid_configs.size(); // Expected: 3
+print ignored_lines.size(); // Expected: 2
+
+for (let cfg in valid_configs) {
+    print cfg.left + " -> " + cfg.right;
+}
+// Expected output:
+// "host -> 127.0.0.1"
+// "port -> 8080"
+// "mode -> production=fast"
+
+print "=== ALL PARTITION & SPLIT_ONCE TESTS COMPLETED ===";

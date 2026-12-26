@@ -1,0 +1,121 @@
+// =========================================================
+// Dara IO / File クラス 動作確認テスト (sample/io_test.dara)
+// =========================================================
+
+let test_file = "dara_io_test_tmp.txt";
+
+// ---------------------------------------------------------
+// 1. 新規作成・書き込み ("w") と型判定 (is File)
+// ---------------------------------------------------------
+print "=== 1. write ('w') & type check ===";
+let wf = IO.open(test_file, "w");
+print wf is File;              // Expected: true
+
+let w1 = wf.write("name=dara\n");
+let w2 = wf.write("version=0.1\n");
+print w1;                      // Expected: 10
+print w2;                      // Expected: 12
+print wf.close();              // Expected: true
+
+
+// ---------------------------------------------------------
+// 2. 追記 ("a")
+// ---------------------------------------------------------
+print "=== 2. append ('a') ===";
+let af = IO.open(test_file, "a");
+let w3 = af.write("lang=cpp23\n");
+print w3;                      // Expected: 11
+af.close();
+
+
+// ---------------------------------------------------------
+// 3. 全文読み込み ("r" 省略 / read("a") / read("*a") / read())
+// ---------------------------------------------------------
+print "=== 3. read all ('a', '*a', default) ===";
+// 第2引数省略でデフォルト "r"
+let rf1 = IO.open(test_file);
+let all_content = rf1.read("a");
+print all_content;
+// Expected:
+// "name=dara
+// version=0.1
+// lang=cpp23
+// "
+
+// EOF 到達後の再読み込みは nil
+let eof_val = rf1.read("a");
+//print "---------eof_val----------";
+print eof_val;                 // Expected: nil
+//print "---------eof_val----------";
+print !eof_val;                // Expected: true
+//print "---------eof_val----------";
+rf1.close();
+
+// 引数なし read() および read("*a") の確認
+let rf2 = IO.open(test_file, "r");
+print rf2.read() == all_content; // Expected: true
+rf2.close();
+
+let rf3 = IO.open(test_file, "r");
+print rf3.read("*a") == all_content; // Expected: true
+rf3.close();
+
+
+// ---------------------------------------------------------
+// 4. 1行読み込み ("l" / "*l") とループ処理
+// ---------------------------------------------------------
+print "=== 4. read lines ('l') ===";
+let lf = IO.open(test_file, "r");
+let lines = [];
+
+while (true) {
+    let line = lf.read("l");
+    if (!line) {
+        break;
+    }
+    lines.push(line);
+}
+lf.close();
+
+print lines.size();            // Expected: 3
+print lines;                   // Expected: ["name=dara", "version=0.1", "lang=cpp23"]
+
+
+// ---------------------------------------------------------
+// 5. 存在しないファイルを開いた場合の nil 返却
+// ---------------------------------------------------------
+print "=== 5. non-existent file (nil) ===";
+let missing = IO.open("definitely_does_not_exist_12345.txt", "r");
+print missing;                 // Expected: nil
+if (!missing) {
+    print "open failed as expected";
+}
+
+
+// ---------------------------------------------------------
+// 6. 二重 close() とクローズ後の read / write 安全性
+// ---------------------------------------------------------
+print "=== 6. double close & post-close ops ===";
+let cf = IO.open(test_file, "r");
+print cf.close();              // Expected: true
+print cf.close();              // Expected: true (冪等・クラッシュしない)
+print cf.read("l");            // Expected: nil
+print cf.write("ignored");     // Expected: nil
+
+
+// ---------------------------------------------------------
+// 7. RAII (close() 呼び忘れ時のスコープ離脱による自動クローズ)
+// ---------------------------------------------------------
+print "=== 7. RAII auto-close ===";
+let raii_file = "dara_io_raii_tmp.txt";
+{
+    let scoped_f = IO.open(raii_file, "w");
+    scoped_f.write("auto_closed_ok");
+    // ここで close() を呼ばずにブロックを抜ける
+}
+
+let check_f = IO.open(raii_file, "r");
+print check_f.read("a");       // Expected: "auto_closed_ok"
+check_f.close();
+
+print "=== ALL IO TESTS COMPLETED ===";

@@ -1,0 +1,56 @@
+print "=== Test 1: Nested Array Deep Copy ===";
+
+let original = [1, [2, 3]];
+let deep_cloned = original.clone();
+
+// クローン側の2層目の配列に要素を追加する
+deep_cloned[1].push(4);
+
+print "Original: ";
+print original;
+print "Cloned:   ";
+print deep_cloned;
+
+print "=== Test 2: Shallow vs Deep ===";
+
+let base = ["A", ["B"]];
+let shallow = base;
+let deep = base.clone();
+
+shallow[1].push("Shallow");
+deep[1].push("Deep");
+
+print "Base:    ";
+print base;
+print "Shallow: ";
+print shallow;
+print "Deep:    ";
+print deep;
+
+print "=== Test 3: Instance Reference ===";
+
+class Player {}
+let p1 = Player();
+p1.name = "Alice";
+
+let party = [p1];
+let backup_party = party.clone();
+
+backup_party[0].name = "Bob";
+
+print "Original Party Player: ";
+print party[0].name;
+print "Backup Party Player:   ";
+print backup_party[0].name;
+
+print "=== Map Test ===";
+let person = { "name": "Dara", "version": 1.0, "active": true };
+
+print person;
+print person.has("name");   // true が返るか
+print person.has("age");    // false が返るか
+
+person.clear();
+print person;               // {} になるか
+
+

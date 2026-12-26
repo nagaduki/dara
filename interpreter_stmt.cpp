@@ -52,7 +52,8 @@ Result<void> Interpreter::execute_for_iteration(const std::string& var_name,
 	// auto loop_env = std::allocate_shared<Environment>(this->alloc,
 	// this->env);
 	auto loop_env =
-	    std::allocate_shared<Environment>(this->alloc, this->alloc, this->env);
+	    //std::allocate_shared<Environment>(this->alloc, this->alloc, this->env);
+	    std::allocate_shared<Environment>(this->alloc, this->env);
 	loop_env->define(var_name, val);
 
 	/*
@@ -731,7 +732,7 @@ Result<void> Interpreter::visit_stmt(const Stmt* stmt) {
 		        // std::allocate_shared<Environment>(this->alloc,
 		        // previous_env);
 		        this->env = std::allocate_shared<Environment>(
-		            this->alloc, this->alloc, previous_env);
+		            this->alloc, previous_env);
 
 		        struct EnvGuard {
 			        std::shared_ptr<Environment>& current_env_ref;

@@ -1,0 +1,117 @@
+// =========================================================
+// Dara Tuple 基本機能・組み込みメソッド検証スクリプト
+// =========================================================
+
+print "=== 1. タプルリテラルとグルーピング式の区別 ===";
+// 空タプル、1要素タプル、複数要素タプル、末尾カンマ付きタプル、通常の計算式を確認する
+let empty_tpl = ();
+let single_tpl = (42,);
+let group_expr = (10 + 20) * 2;
+let multi_tpl = (10, "hello", true, 3.14,);
+
+print empty_tpl;   // Expected: ()
+print single_tpl;  // Expected: (42)
+print group_expr;  // Expected: 60
+print multi_tpl;   // Expected: (10, "hello", true, 3.14)
+
+
+print "=== 2. 添字アクセス t[i] と負のインデックス ===";
+// 正のインデックス（0始まり）と負のインデックス（末尾から -1 始まり）を確認する
+let idx_tpl = ("alpha", "beta", "gamma", "delta");
+
+print idx_tpl[0];   // Expected: "alpha"
+print idx_tpl[2];   // Expected: "gamma"
+print idx_tpl[-1];  // Expected: "delta"
+print idx_tpl[-4];  // Expected: "alpha"
+
+
+print "=== 3. 順序アクセッサ (fst 〜 ten, end) ===";
+// 10要素タプルに対して fst から ten、および末尾の end プロパティを確認する
+let ten_tpl = (10, 20, 30, 40, 50, 60, 70, 80, 90, 100);
+
+print ten_tpl.fst;  // Expected: 10
+print ten_tpl.snd;  // Expected: 20
+print ten_tpl.thd;  // Expected: 30
+print ten_tpl.fth;  // Expected: 40
+print ten_tpl.fif;  // Expected: 50
+print ten_tpl.six;  // Expected: 60
+print ten_tpl.sev;  // Expected: 70
+print ten_tpl.eit;  // Expected: 80
+print ten_tpl.nin;  // Expected: 90
+print ten_tpl.ten;  // Expected: 100
+print ten_tpl.end;  // Expected: 100
+
+
+print "=== 4. 座標・ペア用エイリアス (x, y, z, left, right) ===";
+// 3次元座標タプルとペアタプルのエイリアスプロパティを確認する
+let point3d = (15, -25, 40);
+let pair = ("key_name", 999);
+
+print point3d.x;    // Expected: 15
+print point3d.y;    // Expected: -25
+print point3d.z;    // Expected: 40
+print pair.left;    // Expected: "key_name"
+print pair.right;   // Expected: 999
+
+
+print "=== 5. 組み込みメソッド: size() と empty() ===";
+// 空タプル、1要素タプル、複数要素タプルに対する要素数と空判定を確認する
+print empty_tpl.size();    // Expected: 0
+print empty_tpl.empty();   // Expected: true
+print single_tpl.size();   // Expected: 1
+print single_tpl.empty();  // Expected: false
+print ten_tpl.size();      // Expected: 10
+
+
+print "=== 6. 組み込みメソッド: contains() と index_of() ===";
+// 要素の存在確認と、一致する最初のインデックス（不在時は -1）を確認する
+let search_tpl = ("apple", "banana", "cherry", "banana");
+
+print search_tpl.contains("banana");  // Expected: true
+print search_tpl.contains("grape");   // Expected: false
+print search_tpl.index_of("banana");  // Expected: 1
+print search_tpl.index_of("cherry");  // Expected: 2
+print search_tpl.index_of("grape");   // Expected: -1
+
+
+print "=== 7. 組み込みメソッド: to_array() と値セマンティクス（独立性） ===";
+// タプルから生成した可変配列を変更しても、元のタプルや内部配列が変化しないことを確認する
+let inner_arr = [1, 2];
+let nested_tpl = (inner_arr, "fixed");
+
+// 元の配列を変更しても、タプル格納時にクローンされているためタプル側は影響を受けない
+inner_arr.push(3);
+print inner_arr;       // Expected: [1, 2, 3]
+print nested_tpl.fst;  // Expected: [1, 2]
+
+// to_array() で可変配列に変換し、要素を追加する
+let converted_arr = search_tpl.to_array();
+converted_arr.push("date");
+//print converted_arr.size();  // Expected: 5
+print converted_arr.size;  // Expected: 5
+print search_tpl.size();     // Expected: 4 (元のタプルは不変)
+
+
+print "=== 8. 同値比較 (==, !=) とネストされたタプル比較 ===";
+// ポインタ（アドレス）ではなく、中身の要素ごとに再帰的な値比較が行われることを確認する
+let t1 = (1, ("a", "b"), [10, 20]);
+let t2 = (1, ("a", "b"), [10, 20]);
+let t3 = (1, ("a", "X"), [10, 20]);
+
+print t1 == t2;  // Expected: true
+print t1 != t2;  // Expected: false
+print t1 == t3;  // Expected: false
+print t1 != t3;  // Expected: true
+
+
+print "=== 9. for-in ループによるタプルのイテレーション ===";
+// タプル内の要素を順番に走査して合計値を計算できることを確認する
+let num_tpl = (100, 200, 300, 400);
+let total = 0;
+
+for (let n in num_tpl) {
+    total += n;
+}
+print total;  // Expected: 1000
+
+print "=== ALL BASIC TUPLE TESTS COMPLETED ===";

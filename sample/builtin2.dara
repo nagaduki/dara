@@ -1,0 +1,36 @@
+print clock();
+print now();
+
+class A {
+		let name = "";
+		let year = 0;
+    //fn initialize() {
+		A() {
+				this.name = "ABC"; //(**)
+				this.year = 20;
+    }
+		fn add(a,b){return a+b;}
+}
+
+//let a = A.new();
+let a = A();
+
+class B {
+ fn sub(a,b){return a-b;}
+}
+
+let b = B();
+
+print "props: " + props(a);
+print "type: " + type(a);
+print "id: " + id(a);
+print is_a(a, A);
+print is_proper(a, A);
+
+if ( a is A ) { print "a is A"; }
+if ( a is B ) { print "a is A"; } else { print "b is not A"; }
+if ( a is Object ) { print "a is Object"; } else { print "b is not A"; }
+
+assert (is_a(a, A), "a is a A");
+//assert (is_a(b, A), "b is a A");
+

@@ -22,12 +22,12 @@ using namespace dara::ast;
 using namespace dara::core;
 
 void attach_default_debugger(dara::backend::Interpreter& interpreter) {
-	interpreter.set_breakpoint_handler([](dara::backend::Interpreter& interp) {
+	interpreter.debug.set_breakpoint_handler([](dara::backend::Interpreter& interp) {
 		dara::frontend::ReplOptions dbg_opts;
 		dbg_opts.prompt = "(dara-dbg) >> ";
 		dbg_opts.banner = std::format(
 		    "--- breakpoint hit at {} (type 'continue' or Ctrl-D to resume) ---\n",
-		    interp.format_breakpoint_location());
+		    interp.debug.format_breakpoint_location(interp.source_manager));
 		dbg_opts.exit_command = "continue";
 		dbg_opts.enable_graphviz = false;
 		dbg_opts.show_status = false;

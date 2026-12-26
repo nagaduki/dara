@@ -1,0 +1,54 @@
+
+print "=== Map keys() and values() Test ===";
+
+// 1. サンプルの Map（辞書）を作成
+let person = {
+    "name": "Dara",
+    "version": 1.5,
+    "active": true
+};
+
+print "Original Map:";
+print person;
+print ""; // 改行
+
+// 2. keys() メソッドのテスト
+print "--- Testing keys() ---";
+let person_keys = person.keys();
+
+// 返り値は Array になっているはずなので、[ ] で表示されるか確認
+print "Keys Array:";
+print person_keys;
+
+// Array のメソッド（len など）がそのまま使えるかも確認！
+print "Number of keys:";
+print person_keys.size;
+print ""; // 改行
+
+
+// 3. values() メソッドのテスト
+print "--- Testing values() ---";
+let person_values = person.values();
+
+// 異なる型（文字列、数値、真偽値）が混ざった Array が表示されるか確認
+print "Values Array:";
+print person_values;
+
+
+// 4. (おまけ) 応用：キーの配列を使って Map をループ処理する
+// Daraに for-in ループがなくても、これで全要素にアクセスできます！
+print "--- Iterating with keys() ---";
+let i = 0;
+while (i < person_keys.size) {
+    let current_key = person_keys[i];
+    let current_value = person[current_key]; // (***)取り出したキーでMapにアクセス
+    
+    print current_key + " => " + current_value;
+    
+    //i = i + 1;
+    i += 1;
+}
+
+print "=== Test Finished ===";
+
+

@@ -1,0 +1,37 @@
+let count = 0;　
+	fn make_counter() {
+	let counter = fn () {
+	count = count + 1;
+	return count;
+	};
+return counter;
+}
+let count = 0;
+
+fn make_conter() {
+	  //fn counter() {
+	let counter = fn () { 
+			count = count + 1;
+			//return cout;
+			return counter;
+	};
+	return counter;
+}
+
+
+//fn abc () {
+//	let test = xyz() {};
+//}
+//fn abc () {
+//	fn xyz() {}	
+//}
+let makeCounter = fn() {
+	let count = 0;
+	return fn() {
+		count = count + 1;
+		return count;
+	};
+};
+//fn abc () {
+//	return fn xzy() {};
+//}

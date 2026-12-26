@@ -1,0 +1,5 @@
+// 期待: wildcard '_' cannot be used as the root of a pattern path
+let a = match 1 {
+    | _.Pending -> 1
+    | _ -> 0
+};

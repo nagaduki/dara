@@ -1,0 +1,38 @@
+class Logger {
+    let prefix = "[LOG]";
+    let count = 0;
+
+    fn Logger(prefix) {
+        this.prefix = prefix;
+    }
+
+    fn record(msg) {
+        this.count += 1; // undefined field count on the class Button
+        print this.prefix + " (" + this.count + "): " + msg;
+    }
+}
+
+class Button {
+    let label = "Submit";
+    let prefix = "[Button]";
+		let count = 0;
+    let on_click; // クリック時に呼ぶ関数を保持するフィールド
+
+    fn Button(label) {
+        this.label = label;
+    }
+
+    fn click() {
+        // 保持しているコールバック関数を取り出して実行する
+        this.on_click("Button [" + this.label + "] was clicked!");
+    }
+}
+
+let logger = Logger("[AUDIT]");
+let btn = Button("Save");
+
+//  logger の record メソッド（this = logger が束縛済み）を btn のフィールドに渡す
+btn.on_click = logger.record;
+
+// ボタンをクリックする
+btn.click();

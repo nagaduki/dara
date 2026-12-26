@@ -1,0 +1,25 @@
+let i = 0;
+//let loop_count = 100000;
+let loop_count = 1;
+
+// 大量のスコープ（Environment）を生成して破棄するループ
+while (i < loop_count) {
+    // 新しいブロックスコープを作成
+    {
+        // ブロック内にローカル関数を定義
+        fn leak_func() {
+            return i;
+        }
+        
+        // --- ここで何が起きているか ---
+        // 1. 現在のブロックの Environment に "leak_func" が登録される
+        // 2. leak_func はクロージャとして現在の Environment を保持する
+        // -> [Environment] ⇔ [Function] の強参照ループが完成！
+    }
+    // ブロックを抜けるとき、通常なら Environment は破棄されるはずだが、
+    // 循環参照のせいで std::shared_ptr の参照カウンタが 0 にならず孤立する。
+
+    i = i + 1;
+}
+
+print "Loop finished. Memory leaked!";

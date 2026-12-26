@@ -1,0 +1,10 @@
+// 1. split("") と join("-") の連携（日本語・半角濁点対応）
+let words = "ガギグ".to_halfwidth().split("");
+print(words); // ["ｶﾞ", "ｷﾞ", "ｸﾞ"]
+print(words.join("-")); // "ｶﾞ-ｷﾞ-ｸﾞ"
+
+// 2. chars() と引数なし join() の連携
+let ch_arr = "ABC".chars();
+print(ch_arr); // ['A', 'B', 'C']
+print(ch_arr.join()); // "ABC"
+print(ch_arr.join(',')); // "A,B,C"

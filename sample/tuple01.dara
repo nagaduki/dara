@@ -1,0 +1,17 @@
+
+// =========================================================
+// Dara Tuple 基本機能・組み込みメソッド検証スクリプト
+// =========================================================
+
+print "=== 1. タプルリテラルとグルーピング式の区別 ===";
+// 空タプル、1要素タプル、複数要素タプル、末尾カンマ付きタプル、通常の計算式を確認する
+let empty_tpl = ();
+let single_tpl = (42,);
+let group_expr = (10 + 20) * 2;
+let multi_tpl = (10, "hello", true, 3.14,);
+
+print empty_tpl;   // Expected: ()
+print single_tpl;  // Expected: (42)
+print group_expr;  // Expected: 60
+print multi_tpl;   // Expected: (10, "hello", true, 3.14)
+

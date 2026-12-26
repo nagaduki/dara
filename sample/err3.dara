@@ -1,0 +1,15 @@
+class Counter {
+    Counter() {
+        this.count = 0;
+    }
+
+    fn tick() {
+        // タイポして `count` ではなく `cnt` に `+=` しようとしている！
+        // 「Undefined property 'cnt'」というエラーになるはず。
+        // 波線（Span）がこの `this.cnt += 1` の行を指していれば大成功！
+        this.cnt += 1;
+    }
+}
+
+let c = Counter();
+c.tick(); //(***)

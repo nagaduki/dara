@@ -1,0 +1,5 @@
+// 期待: expected numeric literal after '-' in pattern
+let a = match 1 {
+    | -x -> x
+    | _ -> 0
+};

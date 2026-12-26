@@ -1,0 +1,154 @@
+
+print "=== Test 1: Nested Array Deep Copy ===";
+
+let original = [1, [2, 3]];
+let deep_cloned = original.clone();
+
+// クローン側の2層目の配列に要素を追加する
+deep_cloned[1].push(4);
+
+print "Original: ";
+print original;
+print "Cloned:   ";
+print deep_cloned;
+
+print "=== Test 2: Shallow vs Deep ===";
+
+let base = ["A", ["B"]];
+let shallow = base;
+let deep = base.clone();
+
+shallow[1].push("Shallow");
+deep[1].push("Deep");
+
+print "Base:    ";
+print base;
+print "Shallow: ";
+print shallow;
+print "Deep:    ";
+print deep;
+
+print "=== Test 3: Instance Reference ===";
+
+class Player {
+	let name = "";
+}
+let p1 = Player();
+p1.name = "Alice";
+
+let party = [p1];
+let backup_party = party.clone();
+
+backup_party[0].name = "Bob";
+
+print "Original Party Player: ";
+print party[0].name;
+print "Backup Party Player:   ";
+print backup_party[0].name;
+
+print "=== Map Test ===";
+let person = { "name": "Dara", "version": 1.0, "active": true };
+
+print person;
+print person.has("name");   // true が返るか
+print person.has("age");    // false が返るか
+
+person.clear();
+print person;               // {} になるか
+
+print "=== Map keys() and values() Test ===";
+
+// 1. サンプルの Map（辞書）を作成
+let person = {
+    "name": "Dara",
+    "version": 1.5,
+    "active": true
+};
+
+print "Original Map:";
+print person;
+print ""; // 改行
+
+// 2. keys() メソッドのテスト
+print "--- Testing keys() ---";
+let person_keys = person.keys();
+
+// 返り値は Array になっているはずなので、[ ] で表示されるか確認
+print "Keys Array:";
+print person_keys;
+
+// Array のメソッド（len など）がそのまま使えるかも確認！
+print "Number of keys:";
+print person_keys.size;
+print ""; // 改行
+
+
+// 3. values() メソッドのテスト
+print "--- Testing values() ---";
+let person_values = person.values();
+
+// 異なる型（文字列、数値、真偽値）が混ざった Array が表示されるか確認
+print "Values Array:";
+print person_values;
+
+
+// 4. (おまけ) 応用：キーの配列を使って Map をループ処理する
+// Daraに for-in ループがなくても、これで全要素にアクセスできます！
+print "--- Iterating with keys() ---";
+let i = 0;
+while (i < person_keys.size) {
+    let current_key = person_keys[i];
+    let current_value = person[current_key]; // (***)取り出したキーでMapにアクセス
+    
+    print current_key + " => " + current_value;
+    
+    //i = i + 1;
+    i += 1;
+}
+
+print "=== Test Finished ===";
+
+
+print "=== Map get() Method Test ===";
+
+// 1. サンプルの Map を作成
+let config = {
+    "host": "localhost",
+    "port": 8080,
+    "debug": true
+};
+
+print "Config Map:";
+print config;
+print ""; // 改行
+
+// 2. キーが存在する場合のテスト
+print "--- Case 1: Key exists ---";
+// "host" は存在するので、設定されている "localhost" が返る
+let h = config.get("host", "127.0.0.1");
+print "host: " + h;
+
+// "port" は存在するので、設定されている 8080 が返る
+let p = config.get("port", 3000);
+print "port: " + p;
+print ""; // 改行
+
+
+// 3. キーが存在しない場合（デフォルト値が使われるケース）のテスト
+print "--- Case 2: Key does NOT exist ---";
+// "timeout" キーは登録されていないため、第2引数の 30 が安全に返る
+let t = config.get("timeout", 30);
+print "timeout (default used): " + t;
+
+// "ssl" キーも登録されていないため、第2引数の false が返る
+let s = config.get("ssl", false);
+print "ssl (default used): " + s;
+print ""; // 改行
+
+
+// 4. 実用的なユースペース：設定値のフォールバック処理
+print "--- Practical Example (Fallback) ---";
+let user_theme = config.get("theme", "light"); // "theme" はないので "light" にフォールバック
+print "Active theme: " + user_theme;
+
+print "=== Test Finished ===";

@@ -1,3 +1,4 @@
+/* test_builti.cpp */
 SUBCASE("props() function returns fields and methods") {
         const char* script =
             "class Foo { method() {} }"

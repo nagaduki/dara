@@ -1,0 +1,13 @@
+// Dara で static let を導入した場合の自然な書き味
+class Config {
+    static let version = "1.0.0";
+    static let max_retry = 3;
+
+    static fn info() {
+        print "Ver: " + Config.version + " (retry=" + Config.max_retry + ")";
+    }
+}
+
+print Config.version; // "1.0.0"
+Config.max_retry = 5; // static フィールドの更新
+Config.info();        // "Ver: 1.0.0 (retry=5)"

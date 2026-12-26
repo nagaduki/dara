@@ -1,0 +1,9 @@
+// 期待: enum 'Status' has no member 'Missing'
+enum Status {
+    Pending,
+    Done
+}
+let a = match Status.Pending {
+    | Status.Missing -> 1
+    | _ -> 0
+};

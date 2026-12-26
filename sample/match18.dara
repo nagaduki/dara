@@ -1,0 +1,5 @@
+// 期待: division by zero
+let a = match 10 {
+    | n when n / 0 == 1 -> "err"
+    | _ -> "ok"
+};

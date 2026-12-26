@@ -1,0 +1,6 @@
+let zen = "Ｄａｒａ言語 「ガギグゲゴ・パピプペポ・ヴ」 １２３！";
+let han = zen.to_halfwidth();
+print(han); // "Dara言語 ｢ｶﾞｷﾞｸﾞｹﾞｺﾞ･ﾊﾟﾋﾟﾌﾟﾍﾟﾎﾟ･ｳﾞ｣ 123!"
+
+let back = han.to_fullwidth();
+print(back); // "Ｄａｒａ言語 「ガギグゲゴ・パピプペポ・ヴ」 １２３！"

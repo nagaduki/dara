@@ -1,0 +1,31 @@
+class Person {
+    let name;            // デフォルト値なし（コンストラクタでの初期化が必須）
+    let age = 20;        // デフォルト値あり（省略時は 20 になる）
+    let tags = [];       // インスタンスごとに毎回新しい空配列が作られる
+
+    // 1引数コンストラクタ: age はデフォルトの 20 がそのまま使われる
+    fn Person(name) {
+        this.name = name;
+    }
+
+    // 2引数コンストラクタ: デフォルト値 20 を引数の age で上書きする
+    fn Person(name, age) {
+        this.name = name;
+        this.age = age;
+    }
+
+    // 0引数コンストラクタ: name を初期化し忘れているためエラーになる！
+    fn Person() {
+        // this.name に代入していない
+    }
+}
+
+let p1 = Person("Alice");
+print(p1.name); // "Alice"
+print(p1.age);  // 20 (デフォルト値)
+
+let p2 = Person("Bob", 35);
+print(p2.age);  // 35 (上書きされた値)
+
+let p3 = Person();
+// -> InterpreterError: Field 'name' is not initialized in class 'Person'

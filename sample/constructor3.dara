@@ -1,0 +1,21 @@
+// デフォルト引数があれば、1つの関数定義で 2引数呼び出しも 3引数呼び出しもカバーできる！
+fn add(a, b, c = 0) {
+    return a + b + c;
+}
+
+print(add(10, 20));     // 30 (c は自動的に 0 になる)
+print(add(10, 20, 5));  // 35 (c は 5 になる)
+
+// クラスメソッドの info も 1つの関数でスッキリ書ける
+class Person {
+    let name;
+    let age;
+    // ...
+    fn info(prefix = "") {
+        if (prefix == "") {
+            print(this.name + " is " + this.age + " years old.");
+        } else {
+            print("[" + prefix + "] " + this.name + " is " + this.age + " years old.");
+        }
+    }
+}

@@ -4,6 +4,10 @@
 #include <filesystem>
 #include <sstream>
 #include <string>
+#include <memory>
+#include <string_view>
+#include <utility>
+#include <variant>
 
 #include "error.hpp"
 #include "interpreter.hpp"
@@ -39,6 +43,12 @@ std::filesystem::path resolve_path(Interpreter& interpreter,
 	return p;
 }
 
+const String* as_string(const Value& val) noexcept {
+	const auto* ptr = std::get_if<std::shared_ptr<const String>>(&val.data);
+	return (ptr && *ptr) ? ptr->get() : nullptr;
+}
+
+
 }  // namespace
 
 std::expected<Value, dara::error::InterpreterError> BuiltinIoOpen::call(
@@ -48,7 +58,8 @@ std::expected<Value, dara::error::InterpreterError> BuiltinIoOpen::call(
 		    "IO.open() expects 1 or 2 arguments"));
 	}
 
-	const auto* path_ptr = std::get_if<String>(&arguments[0].data);
+	//const auto* path_ptr = std::get_if<String>(&arguments[0].data);
+	const auto* path_ptr = as_string(arguments[0]);
 	if (path_ptr == nullptr) {
 		return std::unexpected(
 		    dara::error::InterpreterError("IO.open() path must be a string"));
@@ -56,7 +67,8 @@ std::expected<Value, dara::error::InterpreterError> BuiltinIoOpen::call(
 
 	std::string mode_str = "r";
 	if (arguments.size() == 2) {
-		const auto* mode_ptr = std::get_if<String>(&arguments[1].data);
+		//const auto* mode_ptr = std::get_if<String>(&arguments[1].data);
+		const auto* mode_ptr = as_string(arguments[1]);
 		if (mode_ptr == nullptr) {
 			return std::unexpected(dara::error::InterpreterError(
 			    "IO.open() mode must be a string"));
@@ -110,7 +122,8 @@ std::expected<Value, dara::error::InterpreterError> BuiltinFileRead::call(
 
 	std::string mode = "a";
 	if (arguments.size() == 2) {
-		const auto* mode_ptr = std::get_if<String>(&arguments[1].data);
+		//const auto* mode_ptr = std::get_if<String>(&arguments[1].data);
+		const auto* mode_ptr = as_string(arguments[1]);
 		if (mode_ptr == nullptr) {
 			return std::unexpected(
 			    dara::error::InterpreterError("read() mode must be a string"));
@@ -141,7 +154,8 @@ std::expected<Value, dara::error::InterpreterError> BuiltinFileRead::call(
 		}
 		std::ostringstream oss;
 		oss << file_stream->stream.rdbuf();
-		return Value{.data = String(oss.str().c_str(), alloc)};
+		//return Value{.data = String(oss.str().c_str(), alloc)};
+		return Value{.data = make_shared_string(alloc, oss.str())};
 	}
 	if (mode == "l" || mode == "*l") {
 		std::string line;
@@ -151,7 +165,8 @@ std::expected<Value, dara::error::InterpreterError> BuiltinFileRead::call(
 		if (!line.empty() && line.back() == '\r') {
 			line.pop_back();
 		}
-		return Value{.data = String(line.c_str(), alloc)};
+		//return Value{.data = String(line.c_str(), alloc)};
+		return Value{.data = make_shared_string(alloc, line)};
 	}
 	return std::unexpected(
 	    dara::error::InterpreterError("unsupported read mode '" + mode + "'"));
@@ -169,7 +184,8 @@ std::expected<Value, dara::error::InterpreterError> BuiltinFileWrite::call(
 		return Value{.data = std::monostate{}};
 	}
 
-	const auto* data_ptr = std::get_if<String>(&arguments[1].data);
+	//const auto* data_ptr = std::get_if<String>(&arguments[1].data);
+	const auto* data_ptr = as_string(arguments[1]);
 	if (data_ptr == nullptr) {
 		return std::unexpected(
 		    dara::error::InterpreterError("write() argument must be a string"));

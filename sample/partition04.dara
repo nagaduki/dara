@@ -1,0 +1,18 @@
+// 4. String::split_once() の基本動作（文字列区切り・文字区切り）
+// ---------------------------------------------------------
+print "=== 4. String::split_once() 基本動作 ===";
+let header = "Authorization: Bearer token=abc=123";
+
+// 最初の ": " だけで分割され、後半の "=" などはそのまま保持されることを確認する
+let kv = header.split_once(": ");
+print kv;          // Expected: ("Authorization", "Bearer token=abc=123")
+print kv.empty();  // Expected: false
+print kv.size();   // Expected: 2
+print kv.left;     // Expected: "Authorization"
+print kv.right;    // Expected: "Bearer token=abc=123"
+
+// 後半の文字列をさらに char 型の '=' で split_once する（最初の '=' だけで切れる）
+let token_part = kv.right.split_once('=');
+print token_part;       // Expected: ("Bearer token", "abc=123")
+print token_part.fst;   // Expected: "Bearer token"
+print token_part.snd;   // Expected: "abc=123"

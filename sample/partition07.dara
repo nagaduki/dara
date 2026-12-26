@@ -1,0 +1,37 @@
+// ---------------------------------------------------------
+// 7. split_once() と partition() の連携（実践的な設定パース例）
+// ---------------------------------------------------------
+print "=== 7. 実践連携: 設定行のパースと振り分け ===";
+let raw_lines = [
+    "host=127.0.0.1",
+    "# comment line",
+    "port=8080",
+    "invalid_line_without_equal",
+    "mode=production=fast"
+];
+
+// 各行を split_once('=') でタプルに変換し、有効な設定（非空タプル）と無効行に partition で分ける
+let parsed_tuples = raw_lines.map(fn(line) {
+    return line.split_once('=');
+});
+
+let separated = parsed_tuples.partition(fn(tpl) {
+    return !tpl.empty();
+});
+
+let valid_configs = separated.left;
+let ignored_lines = separated.right;
+
+print valid_configs.size(); // Expected: 3
+print ignored_lines.size(); // Expected: 2
+
+for (let cfg in valid_configs) {
+    print cfg.left + " -> " + cfg.right;
+}
+// Expected output:
+// "host -> 127.0.0.1"
+// "port -> 8080"
+// "mode -> production=fast"
+
+print "=== ALL PARTITION & SPLIT_ONCE TESTS COMPLETED ===";
+

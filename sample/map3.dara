@@ -1,0 +1,44 @@
+print "=== Map get() Method Test ===";
+
+// 1. サンプルの Map を作成
+let config = {
+    "host": "localhost",
+    "port": 8080,
+    "debug": true
+};
+
+print "Config Map:";
+print config;
+print ""; // 改行
+
+// 2. キーが存在する場合のテスト
+print "--- Case 1: Key exists ---";
+// "host" は存在するので、設定されている "localhost" が返る
+let h = config.get("host", "127.0.0.1");
+print "host: " + h;
+
+// "port" は存在するので、設定されている 8080 が返る
+let p = config.get("port", 3000);
+print "port: " + p;
+print ""; // 改行
+
+
+// 3. キーが存在しない場合（デフォルト値が使われるケース）のテスト
+print "--- Case 2: Key does NOT exist ---";
+// "timeout" キーは登録されていないため、第2引数の 30 が安全に返る
+let t = config.get("timeout", 30);
+print "timeout (default used): ";
+print t;
+
+// "ssl" キーも登録されていないため、第2引数の false が返る
+let s = config.get("ssl", false);
+print "ssl (default used): " + s;
+print ""; // 改行
+
+
+// 4. 実用的なユースペース：設定値のフォールバック処理
+print "--- Practical Example (Fallback) ---";
+let user_theme = config.get("theme", "light"); // "theme" はないので "light" にフォールバック
+print "Active theme: " + user_theme;
+
+print "=== Test Finished ===";

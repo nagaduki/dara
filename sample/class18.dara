@@ -1,0 +1,104 @@
+// =========================================================
+// 1. Mixin クラスの定義
+// =========================================================
+class Taggable {
+    let tag = "default";
+
+    fn set_tag(t) {
+        this.tag = t;
+    }
+
+    fn format_tag() {
+        return "[" + this.tag + "]";
+    }
+}
+
+// =========================================================
+// 2. 親クラスの定義 (static let と通常フィールド・メソッド)
+// =========================================================
+class Entity {
+    static let category = "BaseEntity";
+    static let count = 0;
+
+    let id = 0;
+
+    fn describe() {
+        return "Entity#" + this.id;
+    }
+
+    static fn get_info() {
+        return Entity.category + ":" + Entity.count;
+    }
+}
+
+// =========================================================
+// 3. 子クラスの定義 (extends Entity with Taggable)
+// =========================================================
+class User extends Entity with Taggable {
+    // ルール②検証用：親と同名の static let を定義しても親とは完全に独立する
+    static let count = 100;
+
+    let name = "anonymous";
+    let score = 0;
+
+    // コンストラクタ(1): 引数1つ
+    //fn User(name) {
+    User(name) {
+        Entity.count += 1;
+        User.count = User.count + 1; //(*) error: only instances have fields
+        User.count += 1;
+        this.id = Entity.count;
+        this.name = name;
+    }
+
+    // コンストラクタ(2): 引数2つ（オーバーロード）
+    fn User(name, initial_score) {
+        Entity.count += 1;
+        User.count += 1;
+        this.id = Entity.count;
+        this.name = name;
+        this.score = initial_score;
+    }
+
+    // 親メソッドのオーバーライド (Mixin の format_tag() と親の id も参照)
+    fn describe() {
+        return this.format_tag() + " User#" + this.id + " (" + this.name + ") score=" + this.score;
+    }
+
+    let greet = fn () {
+        return "Hello from " + this.name;
+    };
+
+    static fn get_user_count() {
+        return User.count;
+    }
+}
+
+// --- テスト実行 ---
+
+let u1 = User("Alice");
+let u2 = User("Bob", 50);
+
+// インスタンスフィールドの複合代入と Mixin メソッド呼び出し
+u1.score += 10;
+u2.set_tag("admin");
+
+print u1.describe();          // 期待値: "[default] User#1 (Alice) score=10"
+print u2.describe();          // 期待値: "[admin] User#2 (Bob) score=50"
+
+// Static フィールド・メソッドの独立性確認
+print Entity.get_info();      // 期待値: "BaseEntity:2"
+print User.get_user_count();  // 期待値: 102
+
+Entity.category = "CoreEntity"; //(**) error: only instances have fields
+print Entity.get_info();      // 期待値: "CoreEntity:2"
+
+// メソッドの動的差し替えと取得時 this バインドの確認（ASan でリークが出ないことも確認）
+fn custom_greet() {
+    return "Custom hi! I am " + this.name + " with tag " + this.tag;
+}
+
+print u1.greet();             // 期待値: "Hello from Alice"
+u1.greet = custom_greet; //(***) cannot assign to method 'greet' on class
+print u1.greet();             // 期待値: "Custom hi! I am Alice with tag default"
+print u2.greet();             // 期待値: "Hello from Bob" (u2 には影響しない)

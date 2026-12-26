@@ -1,0 +1,16 @@
+let empty_tpl = ();
+let single_tpl = (42,);
+let group_expr = (10 + 20) * 2;
+let multi_tpl = (10, "hello", true, 3.14,);
+let ten_tpl = (10, 20, 30, 40, 50, 60, 70, 80, 90, 100);
+
+
+
+print "=== 5. 組み込みメソッド: size() と empty() ===";
+// 空タプル、1要素タプル、複数要素タプルに対する要素数と空判定を確認する
+print empty_tpl.size();    // Expected: 0
+print empty_tpl.empty();   // Expected: true
+print single_tpl.size();   // Expected: 1
+print single_tpl.empty();  // Expected: false
+print ten_tpl.size();      // Expected: 10
+

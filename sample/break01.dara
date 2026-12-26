@@ -1,0 +1,75 @@
+// sample/break01.dara
+fn check(name, actual, expected) {
+    if (actual == expected) {
+        print "[PASS] " + name;
+    } else {
+        print "[FAIL] " + name + " (actual=" + actual + ", expected=" + expected + ")";
+    }
+}
+
+// 1. while ループでの基本 break（break 以降の処理がスキップされること）
+let i = 0;
+let while_sum = 0;
+while (i < 10) {
+    i++;
+    if (i == 5) {
+        break;
+    }
+    while_sum += i;
+}
+check("while break index", i, 5);
+check("while break sum", while_sum, 10);
+
+// 2. for-in ループでの break
+let for_sum = 0;
+for (let x in [10, 20, 30, 40, 50]) {
+    if (x == 30) {
+        break;
+    }
+    for_sum += x;
+}
+check("for-in break sum", for_sum, 30);
+
+// 3. ネストループ（内側 for の break が外側 while を止めないこと）
+let outer_count = 0;
+let inner_total = 0;
+let a = 0;
+while (a < 3) {
+    a++;
+    outer_count++;
+    for (let b in [1, 2, 3, 4, 5]) {
+        if (b == 3) {
+            break;
+        }
+        inner_total++;
+    }
+}
+check("nested break outer_count", outer_count, 3);
+check("nested break inner_total", inner_total, 6);
+
+// 4. continue と break の併用
+let cb_sum = 0;
+for (let n in [1, 2, 3, 4, 5, 6]) {
+    if (n == 2 or n == 4) {
+        continue;
+    }
+    if (n == 5) {
+        break;
+    }
+    cb_sum += n;
+}
+check("continue + break sum", cb_sum, 4);
+
+// 5. 関数内ループでの break（ループ脱出後に return まで到達すること）
+fn find_first_over(arr, limit) {
+    let found = -1;
+    for (let v in arr) {
+        if (v > limit) {
+            found = v;
+            break;
+        }
+    }
+    return found;
+}
+check("break in function (hit)", find_first_over([3, 7, 12, 20], 10), 12);
+check("break in function (miss)", find_first_over([1, 2, 3], 10), -1);

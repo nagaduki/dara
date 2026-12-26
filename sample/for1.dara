@@ -1,0 +1,8 @@
+let arr = [10, 20, 30, 40, 50, 60]; 
+fn add (a, b) {
+	return a+b;
+}
+for (let x in arr) { 
+ print add ( x, 10 );
+ print x; 
+}

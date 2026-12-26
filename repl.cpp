@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <format>
 #include <iostream>
+#include <string_view>
 #include <unordered_set>
 
 #include "error.hpp"
@@ -25,13 +26,14 @@ bool is_blank(const std::string& s) {
 	                   [](unsigned char c) { return std::isspace(c) != 0; });
 }
 
-bool is_builtin_entry(const std::string& scope_name, const std::string& name,
+bool is_builtin_entry(const std::string& scope_name, const std::string_view name,
                       const dara::backend::Value& val) {
 	//
 	if (scope_name != "global") {
 		return false;
 	}
-	static const std::unordered_set<std::string> builtin_classes = {
+	static const std::unordered_set<std::string_view> builtin_classes = {
+	//static const dara::backend::PmrStringSet builtin_classes = {
 	    "Object", "IO", "File"};
 
 	if (std::holds_alternative<std::shared_ptr<dara::backend::Class>>(
@@ -55,7 +57,10 @@ std::string format_value_for_env(const dara::backend::Value& val) {
 			return "<null instance>";
 		}
 		auto cls = (*inst_ptr)->get_class();
-		std::string cls_name = cls ? cls->name : "anonymous";
+		// std::string cls_name = cls ? cls->name : "anonymous";
+		//std::string_view cls_name = cls ? cls->name : "anonymous";
+		std::string_view cls_name = cls ? cls->name_view() : "anonymous";
+
 
 		const auto& fields = (*inst_ptr)->get_fields();
 		if (fields.empty()) {
@@ -64,7 +69,10 @@ std::string format_value_for_env(const dara::backend::Value& val) {
 		std::vector<std::pair<std::string, std::string>> sorted_fields;
 		sorted_fields.reserve(fields.size());
 		for (const auto& [fname, fval] : fields) {
-			sorted_fields.emplace_back(fname, dara::backend::to_string(fval));
+			// sorted_fields.emplace_back(fname,
+			// dara::backend::to_string(fval));
+			sorted_fields.emplace_back(std::string(fname.data(), fname.size()),
+			                           dara::backend::to_string(fval));
 		}
 		std::sort(
 		    sorted_fields.begin(), sorted_fields.end(),
@@ -124,8 +132,9 @@ std::vector<ScopeSnapshot> ReplCore::inspect_scopes(
 				continue;
 			}
 
-			//snap.entries.emplace_back(name, dara::backend::to_string(val));
-			snap.entries.emplace_back(name, format_value_for_env(val));
+			// snap.entries.emplace_back(name, dara::backend::to_string(val));
+			//snap.entries.emplace_back(name, format_value_for_env(val));
+			snap.entries.emplace_back(std::string(name.data(), name.size()), format_value_for_env(val));
 		}
 		std::sort(
 		    snap.entries.begin(), snap.entries.end(),
